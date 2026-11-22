@@ -1,10 +1,19 @@
 import { useState } from 'react'
+import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { categories } from '../data/books'
+import { useCart } from '../context/CartContext'
 
-function Header({ categories, cartCount }) {
-  const [keyword, setKeyword] = useState('')
+function Header() {
+  const { cartCount } = useCart()
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const [keyword, setKeyword] = useState(searchParams.get('q') || '')
+  const currentCategory = searchParams.get('category')
 
   const handleSearch = (event) => {
     event.preventDefault()
+    const value = keyword.trim()
+    navigate(value ? `/books?q=${encodeURIComponent(value)}` : '/books')
   }
 
   return (
@@ -17,10 +26,10 @@ function Header({ categories, cartCount }) {
       </div>
 
       <div className="container header-main">
-        <a href="/" className="logo">
+        <Link to="/" className="logo">
           <span className="logo-mark">B</span>
           <span className="logo-text">BookStore</span>
-        </a>
+        </Link>
 
         <form className="search" onSubmit={handleSearch}>
           <input
@@ -33,21 +42,26 @@ function Header({ categories, cartCount }) {
         </form>
 
         <div className="header-actions">
-          <a href="/login" className="header-link">Đăng nhập</a>
-          <a href="/cart" className="cart-button">
+          <Link to="/orders" className="header-link">Đơn hàng</Link>
+          <Link to="/login" className="header-link">Đăng nhập</Link>
+          <Link to="/cart" className="cart-button">
             Giỏ hàng
             <span className="cart-count">{cartCount}</span>
-          </a>
+          </Link>
         </div>
       </div>
 
       <nav className="nav">
         <div className="container nav-inner">
-          <a href="/" className="nav-link active">Trang chủ</a>
+          <NavLink to="/" end className="nav-link">Trang chủ</NavLink>
           {categories.map((category) => (
-            <a key={category.id} href={`/category/${category.slug}`} className="nav-link">
+            <Link
+              key={category.id}
+              to={`/books?category=${category.slug}`}
+              className={currentCategory === category.slug ? 'nav-link active' : 'nav-link'}
+            >
               {category.name}
-            </a>
+            </Link>
           ))}
         </div>
       </nav>

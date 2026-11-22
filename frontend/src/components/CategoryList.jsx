@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function CategoryList({ categories }) {
   return (
     <section className="section">
@@ -6,10 +8,10 @@ function CategoryList({ categories }) {
       </div>
       <div className="category-grid">
         {categories.map((category) => (
-          <a key={category.id} href={`/category/${category.slug}`} className={`category-card category-${category.id}`}>
+          <Link key={category.id} to={`/books?category=${category.slug}`} className={`category-card category-${category.id}`}>
             <span className="category-name">{category.name}</span>
             <span className="category-count">{category.count.toLocaleString('vi-VN')} đầu sách</span>
-          </a>
+          </Link>
         ))}
       </div>
     </section>

@@ -1,44 +1,51 @@
-import { useState } from 'react'
+import { useEffect } from 'react'
+import { Route, Routes, useLocation, useParams } from 'react-router-dom'
 import Header from './components/Header'
-import Banner from './components/Banner'
-import CategoryList from './components/CategoryList'
-import BookSection from './components/BookSection'
 import Footer from './components/Footer'
-import { categories, recommendedIds, newBookIds, bestSellerIds, getBooksByIds } from './data/books'
+import HomePage from './pages/HomePage'
+import BookListPage from './pages/BookListPage'
+import BookDetailPage from './pages/BookDetailPage'
+import CartPage from './pages/CartPage'
+import CheckoutPage from './pages/CheckoutPage'
+import OrdersPage from './pages/OrdersPage'
+import OrderDetailPage from './pages/OrderDetailPage'
+import LoginPage from './pages/LoginPage'
+import RegisterPage from './pages/RegisterPage'
+import NotFoundPage from './pages/NotFoundPage'
+
+function ScrollToTop() {
+  const { pathname } = useLocation()
+
+  useEffect(() => {
+    window.scrollTo(0, 0)
+  }, [pathname])
+
+  return null
+}
+
+function BookDetailRoute() {
+  const { id } = useParams()
+  return <BookDetailPage key={id} />
+}
 
 function App() {
-  const [cartCount, setCartCount] = useState(0)
-
-  const handleAddToCart = () => {
-    setCartCount((count) => count + 1)
-  }
-
   return (
     <>
-      <Header categories={categories} cartCount={cartCount} />
+      <ScrollToTop />
+      <Header />
       <main className="container main">
-        <Banner />
-        <CategoryList categories={categories} />
-        <BookSection
-          title="Dành cho bạn"
-          subtitle="Gợi ý dựa trên những cuốn sách bạn đã xem, mua và đánh giá"
-          badge="Gợi ý cá nhân hóa"
-          books={getBooksByIds(recommendedIds)}
-          onAddToCart={handleAddToCart}
-          highlight
-        />
-        <BookSection
-          title="Sách mới"
-          subtitle="Những đầu sách vừa phát hành"
-          books={getBooksByIds(newBookIds)}
-          onAddToCart={handleAddToCart}
-        />
-        <BookSection
-          title="Bán chạy"
-          subtitle="Được nhiều độc giả lựa chọn nhất tháng này"
-          books={getBooksByIds(bestSellerIds)}
-          onAddToCart={handleAddToCart}
-        />
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+          <Route path="/books" element={<BookListPage />} />
+          <Route path="/books/:id" element={<BookDetailRoute />} />
+          <Route path="/cart" element={<CartPage />} />
+          <Route path="/checkout" element={<CheckoutPage />} />
+          <Route path="/orders" element={<OrdersPage />} />
+          <Route path="/orders/:id" element={<OrderDetailPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
       <Footer />
     </>

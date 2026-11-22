@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function Banner() {
   return (
     <section className="banner">
@@ -7,7 +9,7 @@ function Banner() {
         <p className="banner-text">
           Hàng nghìn đầu sách văn học, kinh tế, kỹ năng và thiếu nhi. Giảm đến 25% cho sách mới phát hành.
         </p>
-        <a href="#sach-moi" className="button button-light">Khám phá ngay</a>
+        <Link to="/books?sort=newest" className="button button-light">Khám phá ngay</Link>
       </div>
 
       <div className="banner-side">

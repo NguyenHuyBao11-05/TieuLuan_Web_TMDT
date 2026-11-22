@@ -1,23 +1,22 @@
+import { Link } from 'react-router-dom'
 import BookCard from './BookCard'
 
-function BookSection({ title, subtitle, badge, books, onAddToCart, highlight }) {
-  const sectionId = title === 'Sách mới' ? 'sach-moi' : undefined
-
+function BookSection({ id, title, subtitle, badge, books, highlight, seeAllLink = '/books' }) {
   return (
-    <section id={sectionId} className={highlight ? 'section section-highlight' : 'section'}>
+    <section id={id} className={highlight ? 'section section-highlight' : 'section'}>
       <div className="section-header">
         <div>
           <div className="section-title">
             <h2>{title}</h2>
             {badge && <span className="badge">{badge}</span>}
           </div>
-          <p className="section-subtitle">{subtitle}</p>
+          {subtitle && <p className="section-subtitle">{subtitle}</p>}
         </div>
-        <a href="/books" className="see-all">Xem tất cả</a>
+        {seeAllLink && <Link to={seeAllLink} className="see-all">Xem tất cả</Link>}
       </div>
       <div className="book-grid">
         {books.map((book) => (
-          <BookCard key={book.id} book={book} onAddToCart={onAddToCart} />
+          <BookCard key={book.id} book={book} />
         ))}
       </div>
     </section>
