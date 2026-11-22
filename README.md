@@ -19,7 +19,7 @@ src/                    mã nguồn backend (Spring Boot)
 frontend/               mã nguồn frontend (React)
 docs/
   database/             script tạo cơ sở dữ liệu
-  diagrams/             sơ đồ use case (draw.io)
+  diagrams/             sơ đồ use case, hoạt động, tuần tự, lớp
   recommendation/       thử nghiệm thuật toán gợi ý (Jupyter Notebook)
   *.docx                tài liệu đặc tả, thiết kế, kế hoạch, báo cáo
 ```
