@@ -8,9 +8,9 @@ Tiểu luận tốt nghiệp - Khoa Công nghệ Thông tin - Trường Đại h
 ## Công nghệ
 
 - Backend: Java 21, Spring Boot, Spring Security (JWT), Spring Data JPA
-- Frontend: ReactJS, Vite
+- Frontend: ReactJS, Vite, React Router
 - Cơ sở dữ liệu: MySQL 8
-- Gợi ý sách: Collaborative Filtering (User-based, Item-based)
+- Gợi ý sách: Collaborative Filtering (User-based, Item-based), Matrix Factorization (PureSVD)
 
 ## Cấu trúc thư mục
 
@@ -43,12 +43,13 @@ docs/
 
 ## Thử nghiệm gợi ý
 
-File `docs/recommendation/cf_experiment.ipynb`, dữ liệu Goodbooks-10k được tải tự động khi chạy.
+Dữ liệu Goodbooks-10k được tải tự động khi chạy.
 
-- Chạy trên Google Colab: https://colab.research.google.com/github/NguyenHuyBao11-05/TieuLuan_Web_TMDT/blob/main/docs/recommendation/cf_experiment.ipynb
+- `docs/recommendation/cf_experiment.ipynb`: thực nghiệm 1, so sánh User-based và Item-based CF với gợi ý theo độ phổ biến. [Mở trên Colab](https://colab.research.google.com/github/NguyenHuyBao11-05/TieuLuan_Web_TMDT/blob/main/docs/recommendation/cf_experiment.ipynb)
+- `docs/recommendation/model_comparison.ipynb`: thực nghiệm 2, thêm PureSVD, dò siêu tham số và chọn mô hình tốt nhất. [Mở trên Colab](https://colab.research.google.com/github/NguyenHuyBao11-05/TieuLuan_Web_TMDT/blob/main/docs/recommendation/model_comparison.ipynb)
 - Chạy trên máy:
   ```
-  pip install numpy pandas matplotlib notebook
+  pip install numpy pandas matplotlib scikit-learn notebook
   cd docs/recommendation
-  jupyter notebook cf_experiment.ipynb
+  jupyter notebook
   ```
