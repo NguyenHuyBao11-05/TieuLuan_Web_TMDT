@@ -26,7 +26,7 @@ docs/
 
 ## Cách chạy
 
-1. Chạy file `docs/database/bookstore.sql` trong MySQL để tạo cơ sở dữ liệu.
+1. Chạy file `docs/database/bookstore.sql` trong MySQL để tạo cơ sở dữ liệu, sau đó chạy file `docs/database/sample_data.sql` để thêm dữ liệu sách mẫu.
 2. Sửa username, password MySQL trong `src/main/resources/application.properties`.
 3. Tạo biến môi trường `JWT_SECRET`, giá trị là chuỗi Base64 32 byte. Có thể tạo bằng PowerShell:
    ```
@@ -39,7 +39,7 @@ docs/
    npm install
    npm run dev
    ```
-   Mở http://localhost:5173
+   Mở http://localhost:5173. Frontend gọi API qua đường dẫn `/api`, Vite tự chuyển tiếp sang backend ở cổng 8080.
 
 ## Thử nghiệm gợi ý
 
