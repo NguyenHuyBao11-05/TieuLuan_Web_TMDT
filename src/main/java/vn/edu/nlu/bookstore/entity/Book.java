@@ -52,6 +52,9 @@ public class Book {
 	@Column(nullable = false, precision = 12, scale = 2)
 	private BigDecimal price;
 
+	@Column(name = "original_price", precision = 12, scale = 2)
+	private BigDecimal originalPrice;
+
 	@Column(name = "stock_quantity", nullable = false)
 	private Integer stockQuantity = 0;
 

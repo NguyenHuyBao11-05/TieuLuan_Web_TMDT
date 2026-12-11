@@ -1,5 +1,6 @@
 CREATE DATABASE IF NOT EXISTS bookstore_db
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+ALTER DATABASE bookstore_db CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE bookstore_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -68,6 +69,7 @@ CREATE TABLE books (
     publisher_id        BIGINT,
     isbn                VARCHAR(20),
     price               DECIMAL(12,2) NOT NULL,
+    original_price      DECIMAL(12,2),
     stock_quantity      INT NOT NULL DEFAULT 0,
     cover_image_url     VARCHAR(500),
     published_year      SMALLINT,
