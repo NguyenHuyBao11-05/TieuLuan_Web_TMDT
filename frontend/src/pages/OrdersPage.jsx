@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { getBookById } from '../data/books'
 import { getOrders, getOrderTotal, orderStatuses } from '../data/orders'
 import { formatDate, formatPrice } from '../utils/format'
 
@@ -29,7 +28,7 @@ function OrdersPage() {
       {orders.length === 0 && <div className="empty card">Không có đơn hàng nào.</div>}
 
       {orders.map((order) => {
-        const first = getBookById(order.items[0].bookId)
+        const first = order.items[0]
         const more = order.items.length - 1
         return (
           <Link key={order.id} to={`/orders/${order.id}`} className="card order-row">

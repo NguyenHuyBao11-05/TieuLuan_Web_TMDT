@@ -37,7 +37,7 @@ function CartPage() {
                 <span className="price">{formatPrice(book.price)}</span>
               </div>
               <div className="cart-item-actions">
-                <QuantityInput value={quantity} max={book.stock} onChange={(v) => updateQuantity(book.id, v)} />
+                <QuantityInput value={quantity} max={book.stockQuantity} onChange={(v) => updateQuantity(book.id, v)} />
                 <span className="cart-item-total">{formatPrice(book.price * quantity)}</span>
                 <button type="button" className="link-button" onClick={() => removeFromCart(book.id)}>Xóa</button>
               </div>

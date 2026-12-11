@@ -1,12 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import BookCover from '../components/BookCover'
 import BookSection from '../components/BookSection'
 import QuantityInput from '../components/QuantityInput'
 import NotFoundPage from './NotFoundPage'
 import { useCart } from '../context/CartContext'
-import { getBookById, getCategoryById, getRelatedBooks, getReviewsByBookId } from '../data/books'
-import { formatDate, formatPrice } from '../utils/format'
+import { getBook, getBookReviews, getRelatedBooks } from '../api/bookApi'
+import { formatDate, formatPrice, getDiscount } from '../utils/format'
 
 function Stars({ value }) {
   return (
@@ -20,29 +20,59 @@ function Stars({ value }) {
 
 function BookDetailPage() {
   const { id } = useParams()
-  const book = getBookById(id)
   const navigate = useNavigate()
   const { addToCart } = useCart()
+  const [book, setBook] = useState(null)
+  const [related, setRelated] = useState([])
+  const [reviews, setReviews] = useState([])
+  const [error, setError] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [message, setMessage] = useState('')
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
   const [reviewMessage, setReviewMessage] = useState('')
 
-  if (!book) {
+  useEffect(() => {
+    let active = true
+    Promise.all([getBook(id), getRelatedBooks(id), getBookReviews(id)])
+      .then(([bookData, relatedData, reviewData]) => {
+        if (active) {
+          setBook(bookData)
+          setRelated(relatedData)
+          setReviews(reviewData)
+        }
+      })
+      .catch((err) => {
+        if (active) setError(err)
+      })
+    return () => {
+      active = false
+    }
+  }, [id])
+
+  if (error?.status === 404) {
     return <NotFoundPage />
   }
 
-  const category = getCategoryById(book.categoryId)
-  const reviews = getReviewsByBookId(book.id)
+  if (error) {
+    return <div className="page"><div className="alert-error">{error.message}</div></div>
+  }
+
+  if (!book) {
+    return <div className="page"><div className="empty">Đang tải...</div></div>
+  }
+
+  const category = book.categories[0]
+  const discount = getDiscount(book)
+  const outOfStock = book.stockQuantity <= 0
 
   const handleAdd = () => {
-    addToCart(book.id, quantity)
+    addToCart(book, quantity)
     setMessage(`Đã thêm ${quantity} cuốn vào giỏ hàng`)
   }
 
   const handleBuyNow = () => {
-    addToCart(book.id, quantity)
+    addToCart(book, quantity)
     navigate('/cart')
   }
 
@@ -54,7 +84,9 @@ function BookDetailPage() {
   return (
     <div className="page">
       <div className="breadcrumb">
-        <Link to="/">Trang chủ</Link> / <Link to={`/books?category=${category.slug}`}>{category.name}</Link> / {book.title}
+        <Link to="/">Trang chủ</Link> /{' '}
+        {category && <><Link to={`/books?category=${category.slug}`}>{category.name}</Link> / </>}
+        {book.title}
       </div>
 
       <div className="detail">
@@ -63,33 +95,41 @@ function BookDetailPage() {
         </div>
 
         <div className="detail-info">
-          <Link to={`/books?category=${category.slug}`} className="book-category">{category.name}</Link>
+          {category && <Link to={`/books?category=${category.slug}`} className="book-category">{category.name}</Link>}
           <h1 className="detail-title">{book.title}</h1>
           <p className="muted">Tác giả: <strong>{book.author}</strong></p>
           <div className="detail-rating">
-            <Stars value={book.rating} />
-            <span>{book.rating}</span>
+            <Stars value={book.averageRating} />
+            <span>{book.averageRating}</span>
             <span className="muted">({book.ratingCount.toLocaleString('vi-VN')} đánh giá)</span>
           </div>
 
           <div className="detail-price">
             <span className="price">{formatPrice(book.price)}</span>
-            <span className="old-price">{formatPrice(book.oldPrice)}</span>
-            <span className="discount-inline">-{Math.round((1 - book.price / book.oldPrice) * 100)}%</span>
+            {discount > 0 && (
+              <>
+                <span className="old-price">{formatPrice(book.originalPrice)}</span>
+                <span className="discount-inline">-{discount}%</span>
+              </>
+            )}
           </div>
 
           <table className="detail-table">
             <tbody>
               <tr><td>Nhà xuất bản</td><td>{book.publisher}</td></tr>
               <tr><td>Năm xuất bản</td><td>{book.publishedYear}</td></tr>
-              <tr><td>Tình trạng</td><td>{book.stock > 0 ? `Còn ${book.stock} cuốn` : 'Hết hàng'}</td></tr>
+              <tr><td>Tình trạng</td><td>{outOfStock ? 'Hết hàng' : `Còn ${book.stockQuantity} cuốn`}</td></tr>
             </tbody>
           </table>
 
           <div className="detail-actions">
-            <QuantityInput value={quantity} max={book.stock} onChange={(v) => setQuantity(Math.max(1, Math.min(v, book.stock)))} />
-            <button type="button" className="button button-outline" onClick={handleAdd}>Thêm vào giỏ</button>
-            <button type="button" className="button" onClick={handleBuyNow}>Mua ngay</button>
+            <QuantityInput
+              value={quantity}
+              max={book.stockQuantity}
+              onChange={(v) => setQuantity(Math.max(1, Math.min(v, book.stockQuantity)))}
+            />
+            <button type="button" className="button button-outline" onClick={handleAdd} disabled={outOfStock}>Thêm vào giỏ</button>
+            <button type="button" className="button" onClick={handleBuyNow} disabled={outOfStock}>Mua ngay</button>
           </div>
           {message && <p className="success-text">{message}</p>}
         </div>
@@ -103,9 +143,9 @@ function BookDetailPage() {
       <section className="section card">
         <h2>Đánh giá của độc giả</h2>
         <div className="review-summary">
-          <span className="review-score">{book.rating}</span>
+          <span className="review-score">{book.averageRating}</span>
           <div>
-            <Stars value={book.rating} />
+            <Stars value={book.averageRating} />
             <p className="muted">{book.ratingCount.toLocaleString('vi-VN')} lượt đánh giá</p>
           </div>
         </div>
@@ -116,7 +156,7 @@ function BookDetailPage() {
             <div className="review-head">
               <strong>{review.userName}</strong>
               <Stars value={review.rating} />
-              <span className="muted">{formatDate(review.date)}</span>
+              <span className="muted">{formatDate(review.createdAt)}</span>
             </div>
             <p>{review.comment}</p>
           </div>
@@ -150,7 +190,7 @@ function BookDetailPage() {
       <BookSection
         title="Sách liên quan"
         subtitle="Những cuốn sách thường được đọc cùng"
-        books={getRelatedBooks(book)}
+        books={related}
         seeAllLink={null}
       />
     </div>

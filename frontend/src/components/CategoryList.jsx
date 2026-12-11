@@ -10,7 +10,7 @@ function CategoryList({ categories }) {
         {categories.map((category) => (
           <Link key={category.id} to={`/books?category=${category.slug}`} className={`category-card category-${category.id}`}>
             <span className="category-name">{category.name}</span>
-            <span className="category-count">{category.count.toLocaleString('vi-VN')} đầu sách</span>
+            <span className="category-count">{category.bookCount.toLocaleString('vi-VN')} đầu sách</span>
           </Link>
         ))}
       </div>

@@ -702,6 +702,20 @@ input {
   font-size: 13px;
 }
 
+.alert-error {
+  background-color: #fbeceb;
+  border: 1px solid #f0c4bf;
+  color: #c0392b;
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin: 16px 0;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .alert-success {
   background-color: #e8f3ee;
   border: 1px solid #b9d9c9;

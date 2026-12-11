@@ -1,13 +1,24 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import { getBookById } from '../data/books'
 
 const CartContext = createContext(null)
 
 function loadCart() {
   try {
-    return JSON.parse(localStorage.getItem('cart')) || []
+    const saved = JSON.parse(localStorage.getItem('cart')) || []
+    return saved.filter((item) => item.book)
   } catch {
     return []
+  }
+}
+
+function toCartBook(book) {
+  return {
+    id: book.id,
+    title: book.title,
+    author: book.author,
+    price: book.price,
+    originalPrice: book.originalPrice,
+    stockQuantity: book.stockQuantity,
   }
 }
 
@@ -22,23 +33,30 @@ export function CartProvider({ children }) {
     }
   }, [items])
 
-  const addToCart = (bookId, quantity = 1) => {
-    const stock = getBookById(bookId).stock
+  const addToCart = (book, quantity = 1) => {
+    if (book.stockQuantity <= 0) {
+      return
+    }
     setItems((current) => {
-      const found = current.find((item) => item.bookId === bookId)
+      const found = current.find((item) => item.bookId === book.id)
       if (found) {
         return current.map((item) =>
-          item.bookId === bookId ? { ...item, quantity: Math.min(item.quantity + quantity, stock) } : item,
+          item.bookId === book.id
+            ? { ...item, book: toCartBook(book), quantity: Math.min(item.quantity + quantity, book.stockQuantity) }
+            : item,
         )
       }
-      return [...current, { bookId, quantity: Math.min(quantity, stock) }]
+      return [...current, { bookId: book.id, book: toCartBook(book), quantity: Math.min(quantity, book.stockQuantity) }]
     })
   }
 
   const updateQuantity = (bookId, quantity) => {
-    const stock = getBookById(bookId).stock
-    const value = Math.max(1, Math.min(quantity, stock))
-    setItems((current) => current.map((item) => (item.bookId === bookId ? { ...item, quantity: value } : item)))
+    setItems((current) =>
+      current.map((item) => {
+        if (item.bookId !== bookId) return item
+        return { ...item, quantity: Math.max(1, Math.min(quantity, item.book.stockQuantity)) }
+      }),
+    )
   }
 
   const removeFromCart = (bookId) => {
@@ -47,12 +65,11 @@ export function CartProvider({ children }) {
 
   const clearCart = () => setItems([])
 
-  const cartItems = items.map((item) => ({ ...item, book: getBookById(item.bookId) })).filter((item) => item.book)
-  const cartCount = cartItems.reduce((sum, item) => sum + item.quantity, 0)
-  const subtotal = cartItems.reduce((sum, item) => sum + item.quantity * item.book.price, 0)
+  const cartCount = items.reduce((sum, item) => sum + item.quantity, 0)
+  const subtotal = items.reduce((sum, item) => sum + item.quantity * item.book.price, 0)
 
   return (
-    <CartContext.Provider value={{ cartItems, cartCount, subtotal, addToCart, updateQuantity, removeFromCart, clearCart }}>
+    <CartContext.Provider value={{ cartItems: items, cartCount, subtotal, addToCart, updateQuantity, removeFromCart, clearCart }}>
       {children}
     </CartContext.Provider>
   )

@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import BookCover from '../components/BookCover'
 import NotFoundPage from './NotFoundPage'
-import { getBookById } from '../data/books'
 import { cancelOrder, getOrderById, getOrderTotal, orderStatuses } from '../data/orders'
 import { formatDate, formatPrice } from '../utils/format'
 
@@ -60,7 +59,7 @@ function OrderDetailPage() {
         <div className="card">
           <h2>Sản phẩm</h2>
           {order.items.map((item) => {
-            const book = getBookById(item.bookId)
+            const book = { id: item.bookId, title: item.title, author: item.author }
             return (
               <div key={item.bookId} className="cart-item">
                 <Link to={`/books/${book.id}`} className="cart-cover">

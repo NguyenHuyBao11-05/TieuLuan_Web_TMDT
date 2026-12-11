@@ -1,7 +1,9 @@
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import BookCard from '../components/BookCard'
 import Pagination from '../components/Pagination'
-import { books, categories, getCategoryBySlug } from '../data/books'
+import { getBooks } from '../api/bookApi'
+import useCategories from '../hooks/useCategories'
 
 const PAGE_SIZE = 12
 
@@ -20,42 +22,38 @@ const sortOptions = [
   { value: 'price-desc', label: 'Giá giảm dần' },
 ]
 
-function normalize(text) {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D').toLowerCase()
-}
-
-function sortBooks(list, sort) {
-  const sorted = [...list]
-  if (sort === 'newest') sorted.sort((a, b) => b.publishedYear - a.publishedYear)
-  if (sort === 'rating') sorted.sort((a, b) => b.rating - a.rating)
-  if (sort === 'price-asc') sorted.sort((a, b) => a.price - b.price)
-  if (sort === 'price-desc') sorted.sort((a, b) => b.price - a.price)
-  if (sort === 'popular') sorted.sort((a, b) => b.ratingCount - a.ratingCount)
-  return sorted
-}
-
 function BookListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const categories = useCategories()
+  const [result, setResult] = useState({ content: [], totalElements: 0, totalPages: 0 })
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+
   const q = searchParams.get('q') || ''
   const categorySlug = searchParams.get('category') || ''
   const price = searchParams.get('price') || ''
   const sort = searchParams.get('sort') || 'popular'
   const page = Number(searchParams.get('page')) || 1
 
-  const category = getCategoryBySlug(categorySlug)
-  const [minPrice, maxPrice] = price.split('-').map((v) => (v ? Number(v) : null))
-
-  let result = books.filter((book) => {
-    if (q && !normalize(book.title + ' ' + book.author).includes(normalize(q))) return false
-    if (category && book.categoryId !== category.id) return false
-    if (minPrice !== null && minPrice !== undefined && book.price < minPrice) return false
-    if (maxPrice !== null && maxPrice !== undefined && book.price >= maxPrice) return false
-    return true
-  })
-  result = sortBooks(result, sort)
-
-  const totalPages = Math.ceil(result.length / PAGE_SIZE)
-  const pageBooks = result.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+  useEffect(() => {
+    let active = true
+    const [minPrice, maxPrice] = price.split('-')
+    setLoading(true)
+    setError('')
+    getBooks({ q, category: categorySlug, minPrice, maxPrice, sort, page, size: PAGE_SIZE })
+      .then((data) => {
+        if (active) setResult(data)
+      })
+      .catch((err) => {
+        if (active) setError(err.message)
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+    }
+  }, [q, categorySlug, price, sort, page])
 
   const updateParam = (key, value) => {
     const params = new URLSearchParams(searchParams)
@@ -71,9 +69,27 @@ function BookListPage() {
     window.scrollTo(0, 0)
   }
 
+  const category = categories.find((c) => c.slug === categorySlug)
   let title = 'Tất cả sách'
   if (category) title = category.name
   if (q) title = `Kết quả tìm kiếm cho "${q}"`
+
+  let content
+  if (error) {
+    content = <div className="alert-error">{error}</div>
+  } else if (loading) {
+    content = <div className="empty">Đang tải...</div>
+  } else if (result.content.length === 0) {
+    content = <div className="empty">Không tìm thấy cuốn sách nào phù hợp.</div>
+  } else {
+    content = (
+      <div className="book-grid book-grid-list">
+        {result.content.map((book) => (
+          <BookCard key={book.id} book={book} />
+        ))}
+      </div>
+    )
+  }
 
   return (
     <div className="page">
@@ -118,7 +134,7 @@ function BookListPage() {
           <div className="list-toolbar">
             <div>
               <h1 className="page-title">{title}</h1>
-              <span className="muted">{result.length} cuốn sách</span>
+              <span className="muted">{result.totalElements} cuốn sách</span>
             </div>
             <label className="sort">
               Sắp xếp
@@ -130,17 +146,9 @@ function BookListPage() {
             </label>
           </div>
 
-          {pageBooks.length === 0 ? (
-            <div className="empty">Không tìm thấy cuốn sách nào phù hợp.</div>
-          ) : (
-            <div className="book-grid book-grid-list">
-              {pageBooks.map((book) => (
-                <BookCard key={book.id} book={book} />
-              ))}
-            </div>
-          )}
+          {content}
 
-          <Pagination page={page} totalPages={totalPages} onChange={(p) => updateParam('page', String(p))} />
+          <Pagination page={page} totalPages={result.totalPages} onChange={(p) => updateParam('page', String(p))} />
         </div>
       </div>
     </div>

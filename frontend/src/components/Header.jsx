@@ -1,10 +1,11 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
-import { categories } from '../data/books'
 import { useCart } from '../context/CartContext'
+import useCategories from '../hooks/useCategories'
 
 function Header() {
   const { cartCount } = useCart()
+  const categories = useCategories()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const [keyword, setKeyword] = useState(searchParams.get('q') || '')
