@@ -29,10 +29,11 @@ public class AuthService {
 		}
 
 		User user = new User();
-		user.setFullName(request.fullName().trim());
+		user.setLastName(normalizeName(request.lastName()));
+		user.setFirstName(normalizeName(request.firstName()));
 		user.setEmail(email);
 		user.setPasswordHash(passwordEncoder.encode(request.password()));
-		user.setPhone(request.phone());
+		user.setPhone(request.phone() == null || request.phone().isBlank() ? null : request.phone().trim());
 		userRepository.save(user);
 
 		return new AuthResponse(jwtService.generateToken(user), UserResponse.from(user));
@@ -57,5 +58,9 @@ public class AuthService {
 		return userRepository.findByEmail(email)
 				.map(UserResponse::from)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng"));
+	}
+
+	private String normalizeName(String name) {
+		return name.trim().replaceAll("\\s+", " ");
 	}
 }

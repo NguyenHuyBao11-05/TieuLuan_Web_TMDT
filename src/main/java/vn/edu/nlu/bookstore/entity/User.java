@@ -27,8 +27,11 @@ public class User {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "full_name", nullable = false, length = 150)
-	private String fullName;
+	@Column(name = "last_name", nullable = false, length = 100)
+	private String lastName;
+
+	@Column(name = "first_name", nullable = false, length = 50)
+	private String firstName;
 
 	@Column(nullable = false, unique = true, length = 150)
 	private String email;
@@ -53,4 +56,8 @@ public class User {
 	@UpdateTimestamp
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
+
+	public String getFullName() {
+		return lastName + " " + firstName;
+	}
 }
