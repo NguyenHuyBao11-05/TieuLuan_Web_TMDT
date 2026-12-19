@@ -6,10 +6,18 @@ import { useLanguage } from '../context/LanguageContext'
 import { FREE_SHIPPING_FROM, getShippingFee } from '../utils/format'
 
 function CartPage() {
-  const { cartItems, cartCount, subtotal, updateQuantity, removeFromCart } = useCart()
+  const { cartItems, cartCount, subtotal, enoughStock, cartLoading, cartError, updateQuantity, removeFromCart } = useCart()
   const { t, formatPrice } = useLanguage()
   const navigate = useNavigate()
   const shippingFee = getShippingFee(subtotal)
+
+  if (cartLoading) {
+    return <div className="page"><div className="empty">{t('loading')}</div></div>
+  }
+
+  if (cartError) {
+    return <div className="page"><div className="alert-error">{t(cartError)}</div></div>
+  }
 
   if (cartItems.length === 0) {
     return (
@@ -37,6 +45,11 @@ function CartPage() {
                 <Link to={`/books/${book.id}`} className="cart-item-title">{book.title}</Link>
                 <span className="muted">{book.author}</span>
                 <span className="price">{formatPrice(book.price)}</span>
+                {quantity > book.stockQuantity && (
+                  <span className="error-text">
+                    {book.stockQuantity > 0 ? t('inStock', book.stockQuantity) : t('outOfStock')}
+                  </span>
+                )}
               </div>
               <div className="cart-item-actions">
                 <QuantityInput value={quantity} max={book.stockQuantity} onChange={(v) => updateQuantity(book.id, v)} />
@@ -58,7 +71,7 @@ function CartPage() {
             <p className="hint">{t('buyMoreForFreeShipping', formatPrice(FREE_SHIPPING_FROM - subtotal))}</p>
           )}
           <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + shippingFee)}</span></div>
-          <button type="button" className="button button-block" onClick={() => navigate('/checkout')}>{t('goToCheckout')}</button>
+          <button type="button" className="button button-block" onClick={() => navigate('/checkout')} disabled={!enoughStock}>{t('goToCheckout')}</button>
           <Link to="/books" className="link-center">{t('continueShopping')}</Link>
         </div>
       </div>

@@ -30,6 +30,7 @@ function BookDetailPage() {
   const [error, setError] = useState(null)
   const [quantity, setQuantity] = useState(1)
   const [addedQuantity, setAddedQuantity] = useState(0)
+  const [cartMessage, setCartMessage] = useState('')
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
   const [reviewMessage, setReviewMessage] = useState('')
@@ -68,14 +69,24 @@ function BookDetailPage() {
   const discount = getDiscount(book)
   const outOfStock = book.stockQuantity <= 0
 
-  const handleAdd = () => {
-    addToCart(book, quantity)
-    setAddedQuantity(quantity)
+  const addBook = async () => {
+    setAddedQuantity(0)
+    setCartMessage('')
+    try {
+      await addToCart(book, quantity)
+      return true
+    } catch (err) {
+      setCartMessage(err.message)
+      return false
+    }
   }
 
-  const handleBuyNow = () => {
-    addToCart(book, quantity)
-    navigate('/cart')
+  const handleAdd = async () => {
+    if (await addBook()) setAddedQuantity(quantity)
+  }
+
+  const handleBuyNow = async () => {
+    if (await addBook()) navigate('/cart')
   }
 
   const handleReview = (event) => {
@@ -134,6 +145,7 @@ function BookDetailPage() {
             <button type="button" className="button" onClick={handleBuyNow} disabled={outOfStock}>{t('buyNow')}</button>
           </div>
           {addedQuantity > 0 && <p className="success-text">{t('addedToCart', addedQuantity)}</p>}
+          {cartMessage && <p className="error-text">{t(cartMessage)}</p>}
         </div>
       </div>
 

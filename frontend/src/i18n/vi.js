@@ -150,6 +150,8 @@ const vi = {
   errorRecipientName: 'Vui lòng nhập họ tên người nhận',
   errorAddressLine: 'Vui lòng nhập địa chỉ',
   errorCity: 'Vui lòng nhập tỉnh/thành phố',
+  errorOutOfStock: 'Sách đã hết hàng',
+  errorStock: 'Số lượng vượt quá số sách còn trong kho',
 }
 
 export default vi

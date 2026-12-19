@@ -55,8 +55,11 @@ public class AuthService {
 
 	@Transactional(readOnly = true)
 	public UserResponse getCurrentUser(String email) {
+		return UserResponse.from(findUser(email));
+	}
+
+	public User findUser(String email) {
 		return userRepository.findByEmail(email)
-				.map(UserResponse::from)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy người dùng"));
 	}
 

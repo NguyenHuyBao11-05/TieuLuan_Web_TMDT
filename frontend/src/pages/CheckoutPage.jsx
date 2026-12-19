@@ -18,7 +18,7 @@ function validate(form) {
 }
 
 function CheckoutPage() {
-  const { cartItems, subtotal, clearCart } = useCart()
+  const { cartItems, subtotal, enoughStock, cartLoading, clearCart } = useCart()
   const { user } = useAuth()
   const { t, formatPrice } = useLanguage()
   const [form, setForm] = useState({ ...emptyForm, recipientName: user?.fullName || '', phone: user?.phone || '' })
@@ -29,7 +29,11 @@ function CheckoutPage() {
     return <Navigate to={`/orders/${orderId}?success=1`} replace />
   }
 
-  if (cartItems.length === 0) {
+  if (cartLoading) {
+    return <div className="page"><div className="empty">{t('loading')}</div></div>
+  }
+
+  if (cartItems.length === 0 || !enoughStock) {
     return <Navigate to="/cart" replace />
   }
 

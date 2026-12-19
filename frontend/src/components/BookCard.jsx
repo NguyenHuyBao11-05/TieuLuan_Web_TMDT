@@ -8,13 +8,19 @@ function BookCard({ book }) {
   const { addToCart } = useCart()
   const { t, pickText, formatNumber, formatPrice } = useLanguage()
   const [added, setAdded] = useState(false)
+  const [error, setError] = useState('')
   const category = book.categories[0]
   const outOfStock = book.stockQuantity <= 0
 
-  const handleAdd = () => {
-    addToCart(book)
-    setAdded(true)
-    setTimeout(() => setAdded(false), 1500)
+  const handleAdd = async () => {
+    setError('')
+    try {
+      await addToCart(book)
+      setAdded(true)
+      setTimeout(() => setAdded(false), 1500)
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   let buttonText = t('addToCart')
@@ -45,6 +51,7 @@ function BookCard({ book }) {
         >
           {buttonText}
         </button>
+        {error && <span className="error-text">{t(error)}</span>}
       </div>
     </article>
   )
