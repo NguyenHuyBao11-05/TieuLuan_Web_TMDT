@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import useCategories from '../hooks/useCategories'
 
 function Header() {
   const { cartCount } = useCart()
+  const { user, logout } = useAuth()
   const categories = useCategories()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -15,6 +17,11 @@ function Header() {
     event.preventDefault()
     const value = keyword.trim()
     navigate(value ? `/books?q=${encodeURIComponent(value)}` : '/books')
+  }
+
+  const handleLogout = () => {
+    logout()
+    navigate('/')
   }
 
   return (
@@ -44,7 +51,14 @@ function Header() {
 
         <div className="header-actions">
           <Link to="/orders" className="header-link">Đơn hàng</Link>
-          <Link to="/login" className="header-link">Đăng nhập</Link>
+          {user ? (
+            <>
+              <span className="header-user">Chào, {user.firstName}</span>
+              <button type="button" className="header-link header-auth header-logout" onClick={handleLogout}>Đăng xuất</button>
+            </>
+          ) : (
+            <Link to="/login" className="header-link header-auth">Đăng nhập</Link>
+          )}
           <Link to="/cart" className="cart-button">
             Giỏ hàng
             <span className="cart-count">{cartCount}</span>

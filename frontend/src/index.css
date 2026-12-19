@@ -175,6 +175,23 @@ input {
   color: var(--color-primary);
 }
 
+.header-user {
+  max-width: 160px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-weight: 500;
+}
+
+.header-logout {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
 .cart-button {
   display: flex;
   align-items: center;
@@ -699,6 +716,11 @@ input {
 
 .error-text {
   color: #c0392b;
+  font-size: 13px;
+}
+
+.field-hint {
+  color: var(--color-muted);
   font-size: 13px;
 }
 
@@ -1401,8 +1423,13 @@ textarea:focus,
 }
 
 @media (max-width: 480px) {
-  .header-link {
+  .header-link,
+  .header-user {
     display: none;
+  }
+
+  .header-link.header-auth {
+    display: inline;
   }
 
   .banner-side {

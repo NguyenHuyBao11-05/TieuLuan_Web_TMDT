@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { createOrder } from '../data/orders'
 import { formatPrice, getShippingFee } from '../utils/format'
@@ -9,7 +10,7 @@ const emptyForm = { recipientName: '', phone: '', addressLine: '', city: '', not
 function validate(form) {
   const errors = {}
   if (!form.recipientName.trim()) errors.recipientName = 'Vui lòng nhập họ tên người nhận'
-  if (!/^0\d{9}$/.test(form.phone.trim())) errors.phone = 'Số điện thoại gồm 10 chữ số, bắt đầu bằng 0'
+  if (!/^0[35789]\d{8}$/.test(form.phone.trim())) errors.phone = 'Số điện thoại không hợp lệ (10 số, đầu 03, 05, 07, 08, 09)'
   if (!form.addressLine.trim()) errors.addressLine = 'Vui lòng nhập địa chỉ'
   if (!form.city.trim()) errors.city = 'Vui lòng nhập tỉnh/thành phố'
   return errors
@@ -17,7 +18,8 @@ function validate(form) {
 
 function CheckoutPage() {
   const { cartItems, subtotal, clearCart } = useCart()
-  const [form, setForm] = useState(emptyForm)
+  const { user } = useAuth()
+  const [form, setForm] = useState({ ...emptyForm, recipientName: user?.fullName || '', phone: user?.phone || '' })
   const [errors, setErrors] = useState({})
   const [orderId, setOrderId] = useState(null)
 
