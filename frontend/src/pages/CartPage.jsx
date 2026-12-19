@@ -2,20 +2,22 @@ import { Link, useNavigate } from 'react-router-dom'
 import BookCover from '../components/BookCover'
 import QuantityInput from '../components/QuantityInput'
 import { useCart } from '../context/CartContext'
-import { FREE_SHIPPING_FROM, formatPrice, getShippingFee } from '../utils/format'
+import { useLanguage } from '../context/LanguageContext'
+import { FREE_SHIPPING_FROM, getShippingFee } from '../utils/format'
 
 function CartPage() {
   const { cartItems, cartCount, subtotal, updateQuantity, removeFromCart } = useCart()
+  const { t, formatPrice } = useLanguage()
   const navigate = useNavigate()
   const shippingFee = getShippingFee(subtotal)
 
   if (cartItems.length === 0) {
     return (
       <div className="page">
-        <h1 className="page-title">Giỏ hàng</h1>
+        <h1 className="page-title">{t('cart')}</h1>
         <div className="empty card">
-          <p>Giỏ hàng của bạn đang trống.</p>
-          <Link to="/books" className="button">Tiếp tục mua sắm</Link>
+          <p>{t('cartEmpty')}</p>
+          <Link to="/books" className="button">{t('continueShopping')}</Link>
         </div>
       </div>
     )
@@ -23,7 +25,7 @@ function CartPage() {
 
   return (
     <div className="page">
-      <h1 className="page-title">Giỏ hàng ({cartCount} sản phẩm)</h1>
+      <h1 className="page-title">{t('cartTitle', cartCount)}</h1>
       <div className="cart-layout">
         <div className="card cart-list">
           {cartItems.map(({ book, quantity }) => (
@@ -39,25 +41,25 @@ function CartPage() {
               <div className="cart-item-actions">
                 <QuantityInput value={quantity} max={book.stockQuantity} onChange={(v) => updateQuantity(book.id, v)} />
                 <span className="cart-item-total">{formatPrice(book.price * quantity)}</span>
-                <button type="button" className="link-button" onClick={() => removeFromCart(book.id)}>Xóa</button>
+                <button type="button" className="link-button" onClick={() => removeFromCart(book.id)}>{t('remove')}</button>
               </div>
             </div>
           ))}
         </div>
 
         <div className="card summary">
-          <h2>Tóm tắt đơn hàng</h2>
-          <div className="summary-row"><span>Tạm tính</span><span>{formatPrice(subtotal)}</span></div>
+          <h2>{t('orderSummary')}</h2>
+          <div className="summary-row"><span>{t('subtotal')}</span><span>{formatPrice(subtotal)}</span></div>
           <div className="summary-row">
-            <span>Phí vận chuyển</span>
-            <span>{shippingFee === 0 ? 'Miễn phí' : formatPrice(shippingFee)}</span>
+            <span>{t('shippingFee')}</span>
+            <span>{shippingFee === 0 ? t('free') : formatPrice(shippingFee)}</span>
           </div>
           {shippingFee > 0 && (
-            <p className="hint">Mua thêm {formatPrice(FREE_SHIPPING_FROM - subtotal)} để được miễn phí vận chuyển</p>
+            <p className="hint">{t('buyMoreForFreeShipping', formatPrice(FREE_SHIPPING_FROM - subtotal))}</p>
           )}
-          <div className="summary-row summary-total"><span>Tổng cộng</span><span>{formatPrice(subtotal + shippingFee)}</span></div>
-          <button type="button" className="button button-block" onClick={() => navigate('/checkout')}>Tiến hành đặt hàng</button>
-          <Link to="/books" className="link-center">Tiếp tục mua sắm</Link>
+          <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + shippingFee)}</span></div>
+          <button type="button" className="button button-block" onClick={() => navigate('/checkout')}>{t('goToCheckout')}</button>
+          <Link to="/books" className="link-center">{t('continueShopping')}</Link>
         </div>
       </div>
     </div>

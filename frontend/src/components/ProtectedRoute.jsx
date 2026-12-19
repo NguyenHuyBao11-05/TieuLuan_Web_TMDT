@@ -1,12 +1,14 @@
 import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 function ProtectedRoute({ children }) {
   const { user, checking } = useAuth()
+  const { t } = useLanguage()
   const location = useLocation()
 
   if (checking) {
-    return <div className="page"><div className="empty">Đang tải...</div></div>
+    return <div className="page"><div className="empty">{t('loading')}</div></div>
   }
 
   if (!user) {

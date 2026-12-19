@@ -59,6 +59,7 @@ CREATE TABLE publishers (
 CREATE TABLE categories (
     id      BIGINT AUTO_INCREMENT PRIMARY KEY,
     name    VARCHAR(100) NOT NULL,
+    name_en VARCHAR(100),
     slug    VARCHAR(100) NOT NULL UNIQUE
 ) ENGINE=InnoDB;
 
@@ -66,6 +67,7 @@ CREATE TABLE books (
     id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
     title               VARCHAR(255) NOT NULL,
     description         TEXT,
+    description_en      TEXT,
     author_id           BIGINT,
     publisher_id        BIGINT,
     isbn                VARCHAR(20),

@@ -1,31 +1,32 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useLanguage } from '../context/LanguageContext'
 import { getOrders, getOrderTotal, orderStatuses } from '../data/orders'
-import { formatDate, formatPrice } from '../utils/format'
 
-const tabs = [{ value: '', label: 'Tất cả' }, ...Object.entries(orderStatuses).map(([value, label]) => ({ value, label }))]
+const tabs = ['', ...orderStatuses]
 
 function OrdersPage() {
+  const { t, formatPrice, formatDate } = useLanguage()
   const [status, setStatus] = useState('')
   const orders = getOrders().filter((order) => !status || order.status === status)
 
   return (
     <div className="page">
-      <h1 className="page-title">Đơn hàng của tôi</h1>
+      <h1 className="page-title">{t('myOrders')}</h1>
       <div className="tabs">
         {tabs.map((tab) => (
           <button
-            key={tab.value}
+            key={tab}
             type="button"
-            className={status === tab.value ? 'tab active' : 'tab'}
-            onClick={() => setStatus(tab.value)}
+            className={status === tab ? 'tab active' : 'tab'}
+            onClick={() => setStatus(tab)}
           >
-            {tab.label}
+            {tab ? t(`status${tab}`) : t('all')}
           </button>
         ))}
       </div>
 
-      {orders.length === 0 && <div className="empty card">Không có đơn hàng nào.</div>}
+      {orders.length === 0 && <div className="empty card">{t('noOrders')}</div>}
 
       {orders.map((order) => {
         const first = order.items[0]
@@ -33,12 +34,12 @@ function OrdersPage() {
         return (
           <Link key={order.id} to={`/orders/${order.id}`} className="card order-row">
             <div>
-              <strong>Đơn hàng #{order.id}</strong>
-              <p className="muted">Ngày đặt: {formatDate(order.createdAt)}</p>
-              <p>{first.title}{more > 0 && <span className="muted"> và {more} sản phẩm khác</span>}</p>
+              <strong>{t('orderNumber', order.id)}</strong>
+              <p className="muted">{t('orderDate')}: {formatDate(order.createdAt)}</p>
+              <p>{first.title}{more > 0 && <span className="muted"> {t('moreProducts', more)}</span>}</p>
             </div>
             <div className="order-row-right">
-              <span className={`status status-${order.status.toLowerCase()}`}>{orderStatuses[order.status]}</span>
+              <span className={`status status-${order.status.toLowerCase()}`}>{t(`status${order.status}`)}</span>
               <span className="price">{formatPrice(getOrderTotal(order))}</span>
             </div>
           </Link>

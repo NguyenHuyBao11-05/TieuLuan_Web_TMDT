@@ -1,11 +1,3 @@
-export function formatPrice(price) {
-  return price.toLocaleString('vi-VN') + 'đ'
-}
-
-export function formatDate(value) {
-  return new Date(value).toLocaleDateString('vi-VN')
-}
-
 export function getDiscount(book) {
   if (!book.originalPrice || book.originalPrice <= book.price) {
     return 0

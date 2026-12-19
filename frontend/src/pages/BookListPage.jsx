@@ -3,27 +3,22 @@ import { useSearchParams } from 'react-router-dom'
 import BookCard from '../components/BookCard'
 import Pagination from '../components/Pagination'
 import { getBooks } from '../api/bookApi'
+import { useLanguage } from '../context/LanguageContext'
 import useCategories from '../hooks/useCategories'
 
 const PAGE_SIZE = 12
 
-const priceRanges = [
-  { value: '', label: 'Tất cả' },
-  { value: '0-100000', label: 'Dưới 100.000đ' },
-  { value: '100000-200000', label: '100.000đ - 200.000đ' },
-  { value: '200000-', label: 'Trên 200.000đ' },
-]
-
 const sortOptions = [
-  { value: 'popular', label: 'Phổ biến' },
-  { value: 'newest', label: 'Mới nhất' },
-  { value: 'rating', label: 'Đánh giá cao' },
-  { value: 'price-asc', label: 'Giá tăng dần' },
-  { value: 'price-desc', label: 'Giá giảm dần' },
+  { value: 'popular', label: 'sortPopular' },
+  { value: 'newest', label: 'sortNewest' },
+  { value: 'rating', label: 'sortRating' },
+  { value: 'price-asc', label: 'sortPriceAsc' },
+  { value: 'price-desc', label: 'sortPriceDesc' },
 ]
 
 function BookListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
+  const { t, pickText, formatPrice } = useLanguage()
   const categories = useCategories()
   const [result, setResult] = useState({ content: [], totalElements: 0, totalPages: 0 })
   const [loading, setLoading] = useState(true)
@@ -69,18 +64,25 @@ function BookListPage() {
     window.scrollTo(0, 0)
   }
 
+  const priceRanges = [
+    { value: '', label: t('all') },
+    { value: '0-100000', label: t('priceUnder', formatPrice(100000)) },
+    { value: '100000-200000', label: `${formatPrice(100000)} - ${formatPrice(200000)}` },
+    { value: '200000-', label: t('priceOver', formatPrice(200000)) },
+  ]
+
   const category = categories.find((c) => c.slug === categorySlug)
-  let title = 'Tất cả sách'
-  if (category) title = category.name
-  if (q) title = `Kết quả tìm kiếm cho "${q}"`
+  let title = t('allBooks')
+  if (category) title = pickText(category.name, category.nameEn)
+  if (q) title = t('searchResult', q)
 
   let content
   if (error) {
-    content = <div className="alert-error">{error}</div>
+    content = <div className="alert-error">{t(error)}</div>
   } else if (loading) {
-    content = <div className="empty">Đang tải...</div>
+    content = <div className="empty">{t('loading')}</div>
   } else if (result.content.length === 0) {
-    content = <div className="empty">Không tìm thấy cuốn sách nào phù hợp.</div>
+    content = <div className="empty">{t('noBooks')}</div>
   } else {
     content = (
       <div className="book-grid book-grid-list">
@@ -93,14 +95,14 @@ function BookListPage() {
 
   return (
     <div className="page">
-      <div className="breadcrumb">Trang chủ / {title}</div>
+      <div className="breadcrumb">{t('home')} / {title}</div>
       <div className="list-layout">
         <aside className="filter">
           <div className="filter-group">
-            <h3>Thể loại</h3>
+            <h3>{t('categories')}</h3>
             <label>
               <input type="radio" name="category" checked={!categorySlug} onChange={() => updateParam('category', '')} />
-              Tất cả
+              {t('all')}
             </label>
             {categories.map((c) => (
               <label key={c.id}>
@@ -110,12 +112,12 @@ function BookListPage() {
                   checked={categorySlug === c.slug}
                   onChange={() => updateParam('category', c.slug)}
                 />
-                {c.name}
+                {pickText(c.name, c.nameEn)}
               </label>
             ))}
           </div>
           <div className="filter-group">
-            <h3>Khoảng giá</h3>
+            <h3>{t('priceRange')}</h3>
             {priceRanges.map((range) => (
               <label key={range.value}>
                 <input
@@ -134,13 +136,13 @@ function BookListPage() {
           <div className="list-toolbar">
             <div>
               <h1 className="page-title">{title}</h1>
-              <span className="muted">{result.totalElements} cuốn sách</span>
+              <span className="muted">{t('bookCount', result.totalElements)}</span>
             </div>
             <label className="sort">
-              Sắp xếp
+              {t('sort')}
               <select value={sort} onChange={(event) => updateParam('sort', event.target.value)}>
                 {sortOptions.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
+                  <option key={option.value} value={option.value}>{t(option.label)}</option>
                 ))}
               </select>
             </label>

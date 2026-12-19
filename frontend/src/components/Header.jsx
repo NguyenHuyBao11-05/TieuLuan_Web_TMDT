@@ -2,11 +2,14 @@ import { useState } from 'react'
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
+import { useLanguage } from '../context/LanguageContext'
 import useCategories from '../hooks/useCategories'
+import { FREE_SHIPPING_FROM } from '../utils/format'
 
 function Header() {
   const { cartCount } = useCart()
   const { user, logout } = useAuth()
+  const { language, toggleLanguage, t, pickText, formatPrice } = useLanguage()
   const categories = useCategories()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -28,8 +31,14 @@ function Header() {
     <header className="header">
       <div className="topbar">
         <div className="container topbar-inner">
-          <span>Miễn phí giao hàng cho đơn từ 300.000đ</span>
-          <span className="topbar-right">Đổi trả trong 7 ngày</span>
+          <span>{t('freeShippingNote', formatPrice(FREE_SHIPPING_FROM))}</span>
+          <div className="topbar-actions">
+            <span className="topbar-right">{t('returnNote')}</span>
+            <button type="button" className="language-button" onClick={toggleLanguage} title={t('switchLanguage')} aria-label={t('switchLanguage')}>
+              <span className={language === 'vi' ? 'active' : ''}>VI</span>
+              <span className={language === 'en' ? 'active' : ''}>EN</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -42,25 +51,25 @@ function Header() {
         <form className="search" onSubmit={handleSearch}>
           <input
             type="search"
-            placeholder="Tìm theo tên sách, tác giả..."
+            placeholder={t('searchPlaceholder')}
             value={keyword}
             onChange={(event) => setKeyword(event.target.value)}
           />
-          <button type="submit">Tìm</button>
+          <button type="submit">{t('search')}</button>
         </form>
 
         <div className="header-actions">
-          <Link to="/orders" className="header-link">Đơn hàng</Link>
+          <Link to="/orders" className="header-link">{t('orders')}</Link>
           {user ? (
             <>
-              <span className="header-user">Chào, {user.firstName}</span>
-              <button type="button" className="header-link header-auth header-logout" onClick={handleLogout}>Đăng xuất</button>
+              <span className="header-user">{t('greeting', user.firstName)}</span>
+              <button type="button" className="header-link header-auth header-logout" onClick={handleLogout}>{t('logout')}</button>
             </>
           ) : (
-            <Link to="/login" className="header-link header-auth">Đăng nhập</Link>
+            <Link to="/login" className="header-link header-auth">{t('login')}</Link>
           )}
           <Link to="/cart" className="cart-button">
-            Giỏ hàng
+            {t('cart')}
             <span className="cart-count">{cartCount}</span>
           </Link>
         </div>
@@ -68,14 +77,14 @@ function Header() {
 
       <nav className="nav">
         <div className="container nav-inner">
-          <NavLink to="/" end className="nav-link">Trang chủ</NavLink>
+          <NavLink to="/" end className="nav-link">{t('home')}</NavLink>
           {categories.map((category) => (
             <Link
               key={category.id}
               to={`/books?category=${category.slug}`}
               className={currentCategory === category.slug ? 'nav-link active' : 'nav-link'}
             >
-              {category.name}
+              {pickText(category.name, category.nameEn)}
             </Link>
           ))}
         </div>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { register } from '../api/authApi'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 const emptyForm = { lastName: '', firstName: '', email: '', phone: '', password: '', confirmPassword: '' }
 
@@ -11,29 +12,30 @@ const phonePattern = /^0[35789]\d{8}$/
 const passwordPattern = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9\s]).{8,100}$/
 
 const fields = [
-  { name: 'lastName', label: 'Họ', type: 'text', placeholder: 'Nguyễn Văn' },
-  { name: 'firstName', label: 'Tên', type: 'text', placeholder: 'An' },
-  { name: 'email', label: 'Email', type: 'email' },
-  { name: 'phone', label: 'Số điện thoại (không bắt buộc)', type: 'tel' },
-  { name: 'password', label: 'Mật khẩu', type: 'password', hint: 'Ít nhất 8 ký tự, gồm chữ thường, chữ hoa, chữ số và ký tự đặc biệt' },
-  { name: 'confirmPassword', label: 'Nhập lại mật khẩu', type: 'password' },
+  { name: 'lastName', label: 'lastName', type: 'text', placeholder: 'Nguyễn Văn' },
+  { name: 'firstName', label: 'firstName', type: 'text', placeholder: 'An' },
+  { name: 'email', label: 'email', type: 'email' },
+  { name: 'phone', label: 'phoneOptional', type: 'tel' },
+  { name: 'password', label: 'password', type: 'password', hint: 'passwordHint' },
+  { name: 'confirmPassword', label: 'confirmPassword', type: 'password' },
 ]
 
 function validate(form) {
   const errors = {}
-  if (!form.lastName.trim()) errors.lastName = 'Vui lòng nhập họ'
-  else if (!namePattern.test(form.lastName.trim())) errors.lastName = 'Họ chỉ gồm chữ cái, không có số hoặc ký tự đặc biệt'
-  if (!form.firstName.trim()) errors.firstName = 'Vui lòng nhập tên'
-  else if (!namePattern.test(form.firstName.trim())) errors.firstName = 'Tên chỉ gồm chữ cái, không có số hoặc ký tự đặc biệt'
-  if (!emailPattern.test(form.email.trim())) errors.email = 'Email không hợp lệ'
-  if (form.phone.trim() && !phonePattern.test(form.phone.trim())) errors.phone = 'Số điện thoại không hợp lệ (10 số, đầu 03, 05, 07, 08, 09)'
-  if (!passwordPattern.test(form.password)) errors.password = 'Mật khẩu phải từ 8 ký tự, có chữ thường, chữ hoa, chữ số và ký tự đặc biệt'
-  if (form.confirmPassword !== form.password) errors.confirmPassword = 'Mật khẩu nhập lại không khớp'
+  if (!form.lastName.trim()) errors.lastName = 'errorLastNameRequired'
+  else if (!namePattern.test(form.lastName.trim())) errors.lastName = 'errorLastNameInvalid'
+  if (!form.firstName.trim()) errors.firstName = 'errorFirstNameRequired'
+  else if (!namePattern.test(form.firstName.trim())) errors.firstName = 'errorFirstNameInvalid'
+  if (!emailPattern.test(form.email.trim())) errors.email = 'errorEmail'
+  if (form.phone.trim() && !phonePattern.test(form.phone.trim())) errors.phone = 'errorPhone'
+  if (!passwordPattern.test(form.password)) errors.password = 'errorPassword'
+  if (form.confirmPassword !== form.password) errors.confirmPassword = 'errorConfirmPassword'
   return errors
 }
 
 function RegisterPage() {
   const { user, loginSuccess } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from || '/'
@@ -84,10 +86,10 @@ function RegisterPage() {
   return (
     <div className="page auth-page">
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
-        <h1 className="page-title">Đăng ký tài khoản</h1>
+        <h1 className="page-title">{t('registerTitle')}</h1>
         {fields.map((field) => (
           <div key={field.name} className="form-field">
-            <label htmlFor={field.name}>{field.label}</label>
+            <label htmlFor={field.name}>{t(field.label)}</label>
             <input
               id={field.name}
               name={field.name}
@@ -97,18 +99,18 @@ function RegisterPage() {
               onChange={handleChange}
             />
             {errors[field.name] ? (
-              <span className="error-text">{errors[field.name]}</span>
+              <span className="error-text">{t(errors[field.name])}</span>
             ) : (
-              field.hint && <span className="field-hint">{field.hint}</span>
+              field.hint && <span className="field-hint">{t(field.hint)}</span>
             )}
           </div>
         ))}
-        {message && <p className="error-text">{message}</p>}
+        {message && <p className="error-text">{t(message)}</p>}
         <button type="submit" className="button button-block" disabled={submitting}>
-          {submitting ? 'Đang đăng ký...' : 'Đăng ký'}
+          {submitting ? t('registering') : t('register')}
         </button>
         <p className="auth-switch">
-          Đã có tài khoản? <Link to="/login" state={location.state}>Đăng nhập</Link>
+          {t('haveAccount')} <Link to="/login" state={location.state}>{t('login')}</Link>
         </p>
       </form>
     </div>

@@ -5,8 +5,9 @@ import BookSection from '../components/BookSection'
 import QuantityInput from '../components/QuantityInput'
 import NotFoundPage from './NotFoundPage'
 import { useCart } from '../context/CartContext'
+import { useLanguage } from '../context/LanguageContext'
 import { getBook, getBookReviews, getRelatedBooks } from '../api/bookApi'
-import { formatDate, formatPrice, getDiscount } from '../utils/format'
+import { getDiscount } from '../utils/format'
 
 function Stars({ value }) {
   return (
@@ -22,12 +23,13 @@ function BookDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { addToCart } = useCart()
+  const { t, pickText, formatNumber, formatPrice, formatDate } = useLanguage()
   const [book, setBook] = useState(null)
   const [related, setRelated] = useState([])
   const [reviews, setReviews] = useState([])
   const [error, setError] = useState(null)
   const [quantity, setQuantity] = useState(1)
-  const [message, setMessage] = useState('')
+  const [addedQuantity, setAddedQuantity] = useState(0)
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
   const [reviewMessage, setReviewMessage] = useState('')
@@ -55,11 +57,11 @@ function BookDetailPage() {
   }
 
   if (error) {
-    return <div className="page"><div className="alert-error">{error.message}</div></div>
+    return <div className="page"><div className="alert-error">{t(error.message)}</div></div>
   }
 
   if (!book) {
-    return <div className="page"><div className="empty">Đang tải...</div></div>
+    return <div className="page"><div className="empty">{t('loading')}</div></div>
   }
 
   const category = book.categories[0]
@@ -68,7 +70,7 @@ function BookDetailPage() {
 
   const handleAdd = () => {
     addToCart(book, quantity)
-    setMessage(`Đã thêm ${quantity} cuốn vào giỏ hàng`)
+    setAddedQuantity(quantity)
   }
 
   const handleBuyNow = () => {
@@ -78,14 +80,14 @@ function BookDetailPage() {
 
   const handleReview = (event) => {
     event.preventDefault()
-    setReviewMessage('Bạn cần đăng nhập và đã mua sách này để gửi đánh giá.')
+    setReviewMessage('reviewNotAllowed')
   }
 
   return (
     <div className="page">
       <div className="breadcrumb">
-        <Link to="/">Trang chủ</Link> /{' '}
-        {category && <><Link to={`/books?category=${category.slug}`}>{category.name}</Link> / </>}
+        <Link to="/">{t('home')}</Link> /{' '}
+        {category && <><Link to={`/books?category=${category.slug}`}>{pickText(category.name, category.nameEn)}</Link> / </>}
         {book.title}
       </div>
 
@@ -95,13 +97,13 @@ function BookDetailPage() {
         </div>
 
         <div className="detail-info">
-          {category && <Link to={`/books?category=${category.slug}`} className="book-category">{category.name}</Link>}
+          {category && <Link to={`/books?category=${category.slug}`} className="book-category">{pickText(category.name, category.nameEn)}</Link>}
           <h1 className="detail-title">{book.title}</h1>
-          <p className="muted">Tác giả: <strong>{book.author}</strong></p>
+          <p className="muted">{t('author')}: <strong>{book.author}</strong></p>
           <div className="detail-rating">
             <Stars value={book.averageRating} />
             <span>{book.averageRating}</span>
-            <span className="muted">({book.ratingCount.toLocaleString('vi-VN')} đánh giá)</span>
+            <span className="muted">({t('ratingCount', formatNumber(book.ratingCount))})</span>
           </div>
 
           <div className="detail-price">
@@ -116,9 +118,9 @@ function BookDetailPage() {
 
           <table className="detail-table">
             <tbody>
-              <tr><td>Nhà xuất bản</td><td>{book.publisher}</td></tr>
-              <tr><td>Năm xuất bản</td><td>{book.publishedYear}</td></tr>
-              <tr><td>Tình trạng</td><td>{outOfStock ? 'Hết hàng' : `Còn ${book.stockQuantity} cuốn`}</td></tr>
+              <tr><td>{t('publisher')}</td><td>{book.publisher}</td></tr>
+              <tr><td>{t('publishedYear')}</td><td>{book.publishedYear}</td></tr>
+              <tr><td>{t('stock')}</td><td>{outOfStock ? t('outOfStock') : t('inStock', book.stockQuantity)}</td></tr>
             </tbody>
           </table>
 
@@ -128,29 +130,29 @@ function BookDetailPage() {
               max={book.stockQuantity}
               onChange={(v) => setQuantity(Math.max(1, Math.min(v, book.stockQuantity)))}
             />
-            <button type="button" className="button button-outline" onClick={handleAdd} disabled={outOfStock}>Thêm vào giỏ</button>
-            <button type="button" className="button" onClick={handleBuyNow} disabled={outOfStock}>Mua ngay</button>
+            <button type="button" className="button button-outline" onClick={handleAdd} disabled={outOfStock}>{t('addToCart')}</button>
+            <button type="button" className="button" onClick={handleBuyNow} disabled={outOfStock}>{t('buyNow')}</button>
           </div>
-          {message && <p className="success-text">{message}</p>}
+          {addedQuantity > 0 && <p className="success-text">{t('addedToCart', addedQuantity)}</p>}
         </div>
       </div>
 
       <section className="section card">
-        <h2>Giới thiệu sách</h2>
-        <p className="description">{book.description}</p>
+        <h2>{t('aboutBook')}</h2>
+        <p className="description">{pickText(book.description, book.descriptionEn)}</p>
       </section>
 
       <section className="section card">
-        <h2>Đánh giá của độc giả</h2>
+        <h2>{t('readerReviews')}</h2>
         <div className="review-summary">
           <span className="review-score">{book.averageRating}</span>
           <div>
             <Stars value={book.averageRating} />
-            <p className="muted">{book.ratingCount.toLocaleString('vi-VN')} lượt đánh giá</p>
+            <p className="muted">{t('ratingCount', formatNumber(book.ratingCount))}</p>
           </div>
         </div>
 
-        {reviews.length === 0 && <p className="muted">Chưa có nhận xét nào cho cuốn sách này.</p>}
+        {reviews.length === 0 && <p className="muted">{t('noReviews')}</p>}
         {reviews.map((review) => (
           <div key={review.id} className="review">
             <div className="review-head">
@@ -163,7 +165,7 @@ function BookDetailPage() {
         ))}
 
         <form className="review-form" onSubmit={handleReview}>
-          <h3>Viết đánh giá</h3>
+          <h3>{t('writeReview')}</h3>
           <div className="rating-select">
             {[1, 2, 3, 4, 5].map((i) => (
               <button
@@ -178,18 +180,18 @@ function BookDetailPage() {
           </div>
           <textarea
             rows="3"
-            placeholder="Chia sẻ cảm nhận của bạn về cuốn sách"
+            placeholder={t('reviewPlaceholder')}
             value={reviewText}
             onChange={(event) => setReviewText(event.target.value)}
           />
-          <button type="submit" className="button">Gửi đánh giá</button>
-          {reviewMessage && <p className="error-text">{reviewMessage}</p>}
+          <button type="submit" className="button">{t('sendReview')}</button>
+          {reviewMessage && <p className="error-text">{t(reviewMessage)}</p>}
         </form>
       </section>
 
       <BookSection
-        title="Sách liên quan"
-        subtitle="Những cuốn sách thường được đọc cùng"
+        title={t('relatedBooks')}
+        subtitle={t('relatedBooksSubtitle')}
         books={related}
         seeAllLink={null}
       />

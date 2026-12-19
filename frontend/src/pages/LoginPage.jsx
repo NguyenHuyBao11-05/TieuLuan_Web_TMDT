@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { login } from '../api/authApi'
 import { useAuth } from '../context/AuthContext'
+import { useLanguage } from '../context/LanguageContext'
 
 function LoginPage() {
   const { user, loginSuccess } = useAuth()
+  const { t } = useLanguage()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from || '/'
@@ -24,8 +26,8 @@ function LoginPage() {
   const handleSubmit = async (event) => {
     event.preventDefault()
     const result = {}
-    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) result.email = 'Email không hợp lệ'
-    if (!form.password) result.password = 'Vui lòng nhập mật khẩu'
+    if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) result.email = 'errorEmail'
+    if (!form.password) result.password = 'errorPasswordRequired'
     setErrors(result)
     setMessage('')
     if (Object.keys(result).length > 0) {
@@ -47,24 +49,24 @@ function LoginPage() {
   return (
     <div className="page auth-page">
       <form className="card auth-card" onSubmit={handleSubmit} noValidate>
-        <h1 className="page-title">Đăng nhập</h1>
-        {location.state?.from && <p className="hint">Vui lòng đăng nhập để tiếp tục.</p>}
+        <h1 className="page-title">{t('login')}</h1>
+        {location.state?.from && <p className="hint">{t('loginRequired')}</p>}
         <div className="form-field">
-          <label htmlFor="email">Email</label>
+          <label htmlFor="email">{t('email')}</label>
           <input id="email" name="email" type="email" value={form.email} onChange={handleChange} />
-          {errors.email && <span className="error-text">{errors.email}</span>}
+          {errors.email && <span className="error-text">{t(errors.email)}</span>}
         </div>
         <div className="form-field">
-          <label htmlFor="password">Mật khẩu</label>
+          <label htmlFor="password">{t('password')}</label>
           <input id="password" name="password" type="password" value={form.password} onChange={handleChange} />
-          {errors.password && <span className="error-text">{errors.password}</span>}
+          {errors.password && <span className="error-text">{t(errors.password)}</span>}
         </div>
-        {message && <p className="error-text">{message}</p>}
+        {message && <p className="error-text">{t(message)}</p>}
         <button type="submit" className="button button-block" disabled={submitting}>
-          {submitting ? 'Đang đăng nhập...' : 'Đăng nhập'}
+          {submitting ? t('loggingIn') : t('login')}
         </button>
         <p className="auth-switch">
-          Chưa có tài khoản? <Link to="/register" state={location.state}>Đăng ký</Link>
+          {t('noAccount')} <Link to="/register" state={location.state}>{t('register')}</Link>
         </p>
       </form>
     </div>

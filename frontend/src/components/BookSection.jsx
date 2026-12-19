@@ -1,7 +1,10 @@
 import { Link } from 'react-router-dom'
 import BookCard from './BookCard'
+import { useLanguage } from '../context/LanguageContext'
 
 function BookSection({ id, title, subtitle, badge, books, highlight, seeAllLink = '/books' }) {
+  const { t } = useLanguage()
+
   return (
     <section id={id} className={highlight ? 'section section-highlight' : 'section'}>
       <div className="section-header">
@@ -12,7 +15,7 @@ function BookSection({ id, title, subtitle, badge, books, highlight, seeAllLink 
           </div>
           {subtitle && <p className="section-subtitle">{subtitle}</p>}
         </div>
-        {seeAllLink && <Link to={seeAllLink} className="see-all">Xem tất cả</Link>}
+        {seeAllLink && <Link to={seeAllLink} className="see-all">{t('seeAll')}</Link>}
       </div>
       <div className="book-grid">
         {books.map((book) => (

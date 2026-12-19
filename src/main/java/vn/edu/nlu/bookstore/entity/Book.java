@@ -38,6 +38,9 @@ public class Book {
 	@Column(columnDefinition = "TEXT")
 	private String description;
 
+	@Column(name = "description_en", columnDefinition = "TEXT")
+	private String descriptionEn;
+
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "author_id")
 	private Author author;

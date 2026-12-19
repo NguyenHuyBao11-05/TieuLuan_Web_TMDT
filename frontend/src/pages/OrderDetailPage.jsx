@@ -2,14 +2,15 @@ import { useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import BookCover from '../components/BookCover'
 import NotFoundPage from './NotFoundPage'
-import { cancelOrder, getOrderById, getOrderTotal, orderStatuses } from '../data/orders'
-import { formatDate, formatPrice } from '../utils/format'
+import { useLanguage } from '../context/LanguageContext'
+import { cancelOrder, getOrderById, getOrderTotal } from '../data/orders'
 
 const steps = ['PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED']
 
 function OrderDetailPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
+  const { t, formatPrice, formatDate } = useLanguage()
   const [order, setOrder] = useState(() => getOrderById(id))
 
   if (!order) {
@@ -17,7 +18,7 @@ function OrderDetailPage() {
   }
 
   const handleCancel = () => {
-    if (window.confirm('Bạn chắc chắn muốn hủy đơn hàng này?')) {
+    if (window.confirm(t('cancelConfirm'))) {
       cancelOrder(order.id)
       setOrder(getOrderById(order.id))
     }
@@ -28,20 +29,18 @@ function OrderDetailPage() {
 
   return (
     <div className="page">
-      <div className="breadcrumb"><Link to="/orders">Đơn hàng của tôi</Link> / #{order.id}</div>
+      <div className="breadcrumb"><Link to="/orders">{t('myOrders')}</Link> / #{order.id}</div>
 
       {searchParams.get('success') && (
-        <div className="alert-success">
-          Đặt hàng thành công! Cửa hàng sẽ liên hệ để xác nhận đơn hàng trong thời gian sớm nhất.
-        </div>
+        <div className="alert-success">{t('orderSuccess')}</div>
       )}
 
       <div className="order-head">
         <div>
-          <h1 className="page-title">Đơn hàng #{order.id}</h1>
-          <p className="muted">Ngày đặt: {formatDate(order.createdAt)}</p>
+          <h1 className="page-title">{t('orderNumber', order.id)}</h1>
+          <p className="muted">{t('orderDate')}: {formatDate(order.createdAt)}</p>
         </div>
-        <span className={`status status-${order.status.toLowerCase()}`}>{orderStatuses[order.status]}</span>
+        <span className={`status status-${order.status.toLowerCase()}`}>{t(`status${order.status}`)}</span>
       </div>
 
       {order.status !== 'CANCELLED' && (
@@ -49,7 +48,7 @@ function OrderDetailPage() {
           {steps.map((step, index) => (
             <div key={step} className={index <= currentStep ? 'step done' : 'step'}>
               <span className="step-dot">{index + 1}</span>
-              <span>{orderStatuses[step]}</span>
+              <span>{t(`status${step}`)}</span>
             </div>
           ))}
         </div>
@@ -57,7 +56,7 @@ function OrderDetailPage() {
 
       <div className="cart-layout">
         <div className="card">
-          <h2>Sản phẩm</h2>
+          <h2>{t('products')}</h2>
           {order.items.map((item) => {
             const book = { id: item.bookId, title: item.title, author: item.author }
             return (
@@ -77,20 +76,20 @@ function OrderDetailPage() {
 
         <div>
           <div className="card summary">
-            <h2>Giao đến</h2>
+            <h2>{t('deliverTo')}</h2>
             <p><strong>{order.address.recipientName}</strong> - {order.address.phone}</p>
             <p className="muted">{order.address.addressLine}, {order.address.city}</p>
-            <p className="muted">Thanh toán khi nhận hàng (COD)</p>
+            <p className="muted">{t('cod')}</p>
           </div>
           <div className="card summary mt">
-            <div className="summary-row"><span>Tạm tính</span><span>{formatPrice(subtotal)}</span></div>
+            <div className="summary-row"><span>{t('subtotal')}</span><span>{formatPrice(subtotal)}</span></div>
             <div className="summary-row">
-              <span>Phí vận chuyển</span>
-              <span>{order.shippingFee === 0 ? 'Miễn phí' : formatPrice(order.shippingFee)}</span>
+              <span>{t('shippingFee')}</span>
+              <span>{order.shippingFee === 0 ? t('free') : formatPrice(order.shippingFee)}</span>
             </div>
-            <div className="summary-row summary-total"><span>Tổng cộng</span><span>{formatPrice(getOrderTotal(order))}</span></div>
+            <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(getOrderTotal(order))}</span></div>
             {order.status === 'PENDING' && (
-              <button type="button" className="button button-outline button-block" onClick={handleCancel}>Hủy đơn hàng</button>
+              <button type="button" className="button button-outline button-block" onClick={handleCancel}>{t('cancelOrder')}</button>
             )}
           </div>
         </div>

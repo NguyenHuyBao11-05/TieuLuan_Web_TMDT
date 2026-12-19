@@ -25,12 +25,12 @@ export async function request(path, { method = 'GET', body, auth = false } = {})
       body: body ? JSON.stringify(body) : undefined,
     })
   } catch {
-    throw new Error('Không thể kết nối đến máy chủ')
+    throw new Error('errorNetwork')
   }
 
   const data = await response.json().catch(() => null)
   if (!response.ok) {
-    const error = new Error(data?.message || 'Không thể kết nối đến máy chủ')
+    const error = new Error(data?.message || 'errorNetwork')
     error.status = response.status
     error.errors = data?.errors || {}
     throw error
