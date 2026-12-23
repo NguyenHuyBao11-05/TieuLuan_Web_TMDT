@@ -20,6 +20,10 @@
   padding: 0;
 }
 
+html {
+  scrollbar-gutter: stable;
+}
+
 body {
   font-family: var(--font-body);
   font-size: 15px;
@@ -46,7 +50,14 @@ input {
   padding: 0 16px;
 }
 
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
 .main {
+  flex: 1;
   padding-top: 24px;
   padding-bottom: 48px;
 }
@@ -216,7 +227,12 @@ input {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-weight: 500;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.header-user:hover {
+  text-decoration: underline;
 }
 
 .header-logout {
@@ -711,6 +727,10 @@ input {
   font-size: 14px;
 }
 
+.page-title + .empty {
+  margin-top: 12px;
+}
+
 .mt {
   margin-top: 20px;
 }
@@ -1182,8 +1202,17 @@ textarea:focus,
   background-color: #fff4ee;
 }
 
-.order-head .button {
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
   margin-bottom: 16px;
+}
+
+.page-head .page-title {
+  margin-bottom: 0;
 }
 
 .address-option {

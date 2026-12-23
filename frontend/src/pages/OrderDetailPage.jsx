@@ -98,15 +98,15 @@ function OrderDetailPage() {
           })}
         </div>
 
-        <div>
-          <div className="card summary">
+        <div className="summary">
+          <div className="card">
             <h2>{t('deliverTo')}</h2>
             <p><strong>{order.recipientName}</strong> - {order.phone}</p>
             <p className="muted">{order.addressLine}, {order.city}</p>
             {order.note && <p className="muted">{t('noteLabel')}: {order.note}</p>}
             <p className="muted">{t('cod')}</p>
           </div>
-          <div className="card summary mt">
+          <div className="card mt">
             <div className="summary-row"><span>{t('subtotal')}</span><span>{formatPrice(subtotal)}</span></div>
             <div className="summary-row">
               <span>{t('shippingFee')}</span>

@@ -35,7 +35,7 @@ const en = {
   returnPolicy: 'Return policy',
   shippingMethods: 'Shipping methods',
   account: 'Account',
-  footerBottom: 'Graduation thesis - Faculty of Information Technology - Nong Lam University, Ho Chi Minh City',
+  footerBottom: 'Graduation essay - Faculty of Information Technology - Nong Lam University, Ho Chi Minh City',
 
   bannerEyebrow: 'New book week',
   bannerTitle: 'Every book is a journey',

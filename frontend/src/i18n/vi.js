@@ -33,7 +33,7 @@ const vi = {
   returnPolicy: 'Chính sách đổi trả',
   shippingMethods: 'Phương thức vận chuyển',
   account: 'Tài khoản',
-  footerBottom: 'Khóa luận tốt nghiệp - Khoa Công nghệ Thông tin - Trường Đại học Nông Lâm TP.HCM',
+  footerBottom: 'Tiểu luận tốt nghiệp - Khoa Công nghệ Thông tin - Trường Đại học Nông Lâm TP.HCM',
 
   bannerEyebrow: 'Tuần lễ sách mới',
   bannerTitle: 'Mỗi cuốn sách là một hành trình',

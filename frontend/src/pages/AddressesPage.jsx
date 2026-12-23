@@ -61,7 +61,7 @@ function AddressesPage() {
 
   return (
     <div className="page">
-      <div className="order-head">
+      <div className="page-head">
         <h1 className="page-title">{t('myAddresses')}</h1>
         {!form && (
           <button type="button" className="button" onClick={() => openForm(newAddressForm(user))}>{t('addAddress')}</button>
