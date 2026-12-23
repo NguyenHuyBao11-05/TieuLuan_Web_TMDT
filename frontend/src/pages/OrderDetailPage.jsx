@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
-import { cancelOrder, getOrder } from '../api/orderApi'
+import { cancelOrder, confirmReceived, getOrder } from '../api/orderApi'
 import BookCover from '../components/BookCover'
 import NotFoundPage from './NotFoundPage'
 import { useLanguage } from '../context/LanguageContext'
@@ -13,7 +13,7 @@ function OrderDetailPage() {
   const { t, formatPrice, formatDate } = useLanguage()
   const [order, setOrder] = useState(null)
   const [error, setError] = useState(null)
-  const [cancelling, setCancelling] = useState(false)
+  const [updating, setUpdating] = useState(false)
 
   useEffect(() => {
     getOrder(id).then(setOrder).catch(setError)
@@ -31,21 +31,23 @@ function OrderDetailPage() {
     )
   }
 
-  const handleCancel = async () => {
-    if (!window.confirm(t('cancelConfirm'))) {
+  const changeOrder = async (question, sendRequest) => {
+    if (!window.confirm(question)) {
       return
     }
-    setCancelling(true)
+    setUpdating(true)
     setError(null)
     try {
-      setOrder(await cancelOrder(order.id))
+      setOrder(await sendRequest(order.id))
     } catch (err) {
       setError(err)
       getOrder(id).then(setOrder).catch(() => null)
     } finally {
-      setCancelling(false)
+      setUpdating(false)
     }
   }
+
+  const canReceive = ['PENDING', 'CONFIRMED', 'SHIPPING'].includes(order.status)
 
   const currentStep = steps.indexOf(order.status)
   const subtotal = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
@@ -91,6 +93,7 @@ function OrderDetailPage() {
                 <div className="cart-item-info">
                   <Link to={`/books/${book.id}`} className="cart-item-title">{book.title}</Link>
                   <span className="muted">{formatPrice(item.unitPrice)} x {item.quantity}</span>
+                  {order.status === 'DELIVERED' && <Link to={`/books/${book.id}`} state={{ toReviews: true }} className="review-link">{t('writeReview')}</Link>}
                 </div>
                 <span className="cart-item-total">{formatPrice(item.unitPrice * item.quantity)}</span>
               </div>
@@ -113,8 +116,25 @@ function OrderDetailPage() {
               <span>{order.shippingFee === 0 ? t('free') : formatPrice(order.shippingFee)}</span>
             </div>
             <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(order.totalAmount)}</span></div>
+            {canReceive && (
+              <button
+                type="button"
+                className="button button-block"
+                onClick={() => changeOrder(t('receivedConfirm'), confirmReceived)}
+                disabled={updating}
+              >
+                {t('orderReceived')}
+              </button>
+            )}
             {order.status === 'PENDING' && (
-              <button type="button" className="button button-outline button-block" onClick={handleCancel} disabled={cancelling}>{t('cancelOrder')}</button>
+              <button
+                type="button"
+                className="button button-outline button-block order-cancel"
+                onClick={() => changeOrder(t('cancelConfirm'), cancelOrder)}
+                disabled={updating}
+              >
+                {t('cancelOrder')}
+              </button>
             )}
           </div>
         </div>

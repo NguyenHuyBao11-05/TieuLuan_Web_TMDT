@@ -12,6 +12,10 @@ export function createOrder(addressId, note) {
   return request('/orders', { method: 'POST', body: { addressId, note }, auth: true })
 }
 
+export function confirmReceived(id) {
+  return request(`/orders/${id}/received`, { method: 'PUT', auth: true })
+}
+
 export function cancelOrder(id) {
   return request(`/orders/${id}/cancel`, { method: 'PUT', auth: true })
 }

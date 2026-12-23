@@ -8,6 +8,7 @@ import vn.edu.nlu.bookstore.dto.CartItemRequest;
 import vn.edu.nlu.bookstore.dto.CartItemResponse;
 import vn.edu.nlu.bookstore.entity.Book;
 import vn.edu.nlu.bookstore.entity.CartItem;
+import vn.edu.nlu.bookstore.entity.InteractionType;
 import vn.edu.nlu.bookstore.entity.User;
 import vn.edu.nlu.bookstore.exception.ApiException;
 import vn.edu.nlu.bookstore.repository.BookRepository;
@@ -22,6 +23,7 @@ public class CartService {
 	private final CartItemRepository cartItemRepository;
 	private final BookRepository bookRepository;
 	private final AuthService authService;
+	private final InteractionService interactionService;
 
 	@Transactional(readOnly = true)
 	public List<CartItemResponse> getCart(String email) {
@@ -38,6 +40,7 @@ public class CartService {
 		checkStock(book, request.quantity(), item.getQuantity());
 		item.setQuantity(item.getQuantity() + request.quantity());
 		cartItemRepository.save(item);
+		interactionService.record(user, book, InteractionType.ADD_TO_CART);
 		return toResponse(user);
 	}
 
@@ -72,9 +75,13 @@ public class CartService {
 				continue;
 			}
 			CartItem item = findOrCreateItem(user, book);
-			int available = book.getStockQuantity() - item.getQuantity();
-			item.setQuantity(item.getQuantity() + Math.min(request.quantity(), available));
+			int added = Math.min(request.quantity(), book.getStockQuantity() - item.getQuantity());
+			if (added <= 0) {
+				continue;
+			}
+			item.setQuantity(item.getQuantity() + added);
 			cartItemRepository.save(item);
+			interactionService.record(user, book, InteractionType.ADD_TO_CART);
 		}
 		return toResponse(user);
 	}

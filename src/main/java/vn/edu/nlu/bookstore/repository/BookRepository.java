@@ -13,6 +13,7 @@ import vn.edu.nlu.bookstore.entity.Category;
 import java.math.BigDecimal;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface BookRepository extends JpaRepository<Book, Long> {
 
@@ -34,6 +35,10 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 	List<Book> findDistinctByCategoriesInAndIdNot(Collection<Category> categories, Long id, Pageable pageable);
 
 	long countByCategoriesId(Long categoryId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT b FROM Book b WHERE b.id = :id")
+	Optional<Book> findByIdForUpdate(@Param("id") Long id);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("SELECT b FROM Book b WHERE b.id IN :ids ORDER BY b.id")

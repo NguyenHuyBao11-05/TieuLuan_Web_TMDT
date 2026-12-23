@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import BookCover from '../components/BookCover'
 import BookSection from '../components/BookSection'
 import QuantityInput from '../components/QuantityInput'
 import NotFoundPage from './NotFoundPage'
+import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
-import { getBook, getBookReviews, getRelatedBooks } from '../api/bookApi'
+import { getBook, getBookReviews, getMyReview, getRelatedBooks, recordView, saveReview } from '../api/bookApi'
 import { getDiscount } from '../utils/format'
 
 function Stars({ value }) {
@@ -22,6 +23,8 @@ function Stars({ value }) {
 function BookDetailPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const location = useLocation()
+  const { user } = useAuth()
   const { addToCart } = useCart()
   const { t, pickText, formatNumber, formatPrice, formatDate } = useLanguage()
   const [book, setBook] = useState(null)
@@ -34,6 +37,11 @@ function BookDetailPage() {
   const [reviewRating, setReviewRating] = useState(5)
   const [reviewText, setReviewText] = useState('')
   const [reviewMessage, setReviewMessage] = useState('')
+  const [reviewSaved, setReviewSaved] = useState(false)
+  const [savingReview, setSavingReview] = useState(false)
+  const [myReview, setMyReview] = useState(null)
+  const viewedBy = useRef(null)
+  const reviewSection = useRef(null)
 
   useEffect(() => {
     let active = true
@@ -52,6 +60,37 @@ function BookDetailPage() {
       active = false
     }
   }, [id])
+
+  const bookLoaded = Boolean(book)
+
+  useEffect(() => {
+    if (bookLoaded && location.state?.toReviews) {
+      reviewSection.current?.scrollIntoView()
+    }
+  }, [bookLoaded, location.state])
+
+  useEffect(() => {
+    if (!user) {
+      return
+    }
+    let active = true
+    getMyReview(id)
+      .then((data) => {
+        if (active) {
+          setMyReview({ ...data, userId: user.id })
+          setReviewRating(data.review?.rating || 5)
+          setReviewText(data.review?.comment || '')
+        }
+      })
+      .catch(() => null)
+    if (viewedBy.current !== user.id) {
+      viewedBy.current = user.id
+      recordView(id).catch(() => null)
+    }
+    return () => {
+      active = false
+    }
+  }, [id, user])
 
   if (error?.status === 404) {
     return <NotFoundPage />
@@ -89,10 +128,26 @@ function BookDetailPage() {
     if (await addBook()) navigate('/cart')
   }
 
-  const handleReview = (event) => {
+  const handleReview = async (event) => {
     event.preventDefault()
-    setReviewMessage('reviewNotAllowed')
+    setReviewMessage('')
+    setReviewSaved(false)
+    setSavingReview(true)
+    try {
+      const review = await saveReview(id, reviewRating, reviewText)
+      const [bookData, reviewData] = await Promise.all([getBook(id), getBookReviews(id)])
+      setBook(bookData)
+      setReviews(reviewData)
+      setMyReview({ canReview: true, review, userId: user.id })
+      setReviewSaved(true)
+    } catch (err) {
+      setReviewMessage(err.errors?.comment || err.errors?.rating || err.message)
+    } finally {
+      setSavingReview(false)
+    }
   }
+
+  const reviewState = user && myReview?.userId === user.id ? myReview : null
 
   return (
     <div className="page">
@@ -154,7 +209,7 @@ function BookDetailPage() {
         <p className="description">{pickText(book.description, book.descriptionEn)}</p>
       </section>
 
-      <section className="section card">
+      <section className="section card review-section" ref={reviewSection}>
         <h2>{t('readerReviews')}</h2>
         <div className="review-summary">
           <span className="review-score">{book.averageRating}</span>
@@ -176,29 +231,43 @@ function BookDetailPage() {
           </div>
         ))}
 
-        <form className="review-form" onSubmit={handleReview}>
-          <h3>{t('writeReview')}</h3>
-          <div className="rating-select">
-            {[1, 2, 3, 4, 5].map((i) => (
-              <button
-                key={i}
-                type="button"
-                className={i <= reviewRating ? 'star' : 'star-empty'}
-                onClick={() => setReviewRating(i)}
-              >
-                ★
-              </button>
-            ))}
-          </div>
-          <textarea
-            rows="3"
-            placeholder={t('reviewPlaceholder')}
-            value={reviewText}
-            onChange={(event) => setReviewText(event.target.value)}
-          />
-          <button type="submit" className="button">{t('sendReview')}</button>
-          {reviewMessage && <p className="error-text">{t(reviewMessage)}</p>}
-        </form>
+        {!user && (
+          <p className="review-note">
+            {t('reviewLoginFirst')} <Link to="/login" state={{ from: location.pathname }}>{t('login')}</Link>
+          </p>
+        )}
+        {reviewState && !reviewState.canReview && <p className="review-note">{t('reviewNotAllowed')}</p>}
+        {reviewState?.canReview && (
+          <form className="review-form" onSubmit={handleReview}>
+            <h3>{reviewState.review ? t('editReview') : t('writeReview')}</h3>
+            <div className="rating-select">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  title={t('starLabel', i)}
+                  aria-label={t('starLabel', i)}
+                  className={i <= reviewRating ? 'star' : 'star-empty'}
+                  onClick={() => setReviewRating(i)}
+                >
+                  ★
+                </button>
+              ))}
+            </div>
+            <textarea
+              rows="3"
+              maxLength={1000}
+              placeholder={t('reviewPlaceholder')}
+              value={reviewText}
+              onChange={(event) => setReviewText(event.target.value)}
+            />
+            <button type="submit" className="button" disabled={savingReview}>
+              {reviewState.review ? t('updateReview') : t('sendReview')}
+            </button>
+            {reviewSaved && <p className="success-text">{t('reviewSaved')}</p>}
+            {reviewMessage && <p className="error-text">{t(reviewMessage)}</p>}
+          </form>
+        )}
       </section>
 
       <BookSection

@@ -33,3 +33,15 @@ export function getRelatedBooks(id, limit = 6) {
 export function getBookReviews(id) {
   return request(`/books/${id}/reviews`)
 }
+
+export function getMyReview(id) {
+  return request(`/books/${id}/my-review`, { auth: true })
+}
+
+export function saveReview(id, rating, comment) {
+  return request(`/books/${id}/my-review`, { method: 'PUT', body: { rating, comment }, auth: true })
+}
+
+export function recordView(id) {
+  return request(`/books/${id}/view`, { method: 'POST', auth: true })
+}

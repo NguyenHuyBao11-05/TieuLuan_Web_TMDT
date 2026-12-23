@@ -9,6 +9,7 @@ import vn.edu.nlu.bookstore.dto.OrderResponse;
 import vn.edu.nlu.bookstore.entity.Address;
 import vn.edu.nlu.bookstore.entity.Book;
 import vn.edu.nlu.bookstore.entity.CartItem;
+import vn.edu.nlu.bookstore.entity.InteractionType;
 import vn.edu.nlu.bookstore.entity.Order;
 import vn.edu.nlu.bookstore.entity.OrderItem;
 import vn.edu.nlu.bookstore.entity.OrderStatus;
@@ -33,6 +34,7 @@ public class OrderService {
 	private final BookRepository bookRepository;
 	private final AddressService addressService;
 	private final AuthService authService;
+	private final InteractionService interactionService;
 
 	@Transactional(readOnly = true)
 	public List<OrderResponse> getOrders(String email) {
@@ -92,6 +94,9 @@ public class OrderService {
 		order.setTotalAmount(subtotal.add(order.getShippingFee()));
 		orderRepository.save(order);
 		cartItemRepository.deleteAll(cartItems);
+		for (OrderItem item : order.getItems()) {
+			interactionService.record(user, item.getBook(), InteractionType.PURCHASE);
+		}
 		return OrderResponse.from(order);
 	}
 
@@ -107,8 +112,20 @@ public class OrderService {
 		for (OrderItem item : order.getItems()) {
 			Book book = item.getBook();
 			book.setStockQuantity(book.getStockQuantity() + item.getQuantity());
+			interactionService.removeLastPurchase(user, book);
 		}
 		order.setStatus(OrderStatus.CANCELLED);
+		return OrderResponse.from(order);
+	}
+
+	@Transactional
+	public OrderResponse confirmReceived(String email, Long id) {
+		User user = authService.findUser(email);
+		Order order = orderRepository.findForUpdate(id, user.getId()).orElseThrow(this::orderNotFound);
+		if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.DELIVERED) {
+			throw new ApiException(HttpStatus.CONFLICT, "Đơn hàng đã hủy hoặc đã giao");
+		}
+		order.setStatus(OrderStatus.DELIVERED);
 		return OrderResponse.from(order);
 	}
 

@@ -42,6 +42,11 @@ public class OrderController {
 		return orderService.createOrder(jwt.getSubject(), request);
 	}
 
+	@PutMapping("/{id}/received")
+	public OrderResponse confirmReceived(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
+		return orderService.confirmReceived(jwt.getSubject(), id);
+	}
+
 	@PutMapping("/{id}/cancel")
 	public OrderResponse cancelOrder(@AuthenticationPrincipal Jwt jwt, @PathVariable Long id) {
 		return orderService.cancelOrder(jwt.getSubject(), id);
