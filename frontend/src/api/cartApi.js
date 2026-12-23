@@ -16,10 +16,6 @@ export function removeCartItem(bookId) {
   return request(`/cart/items/${bookId}`, { method: 'DELETE', auth: true })
 }
 
-export function clearServerCart() {
-  return request('/cart', { method: 'DELETE', auth: true })
-}
-
 export function mergeCart(items) {
   return request('/cart/merge', { method: 'POST', body: { items }, auth: true })
 }

@@ -62,7 +62,7 @@ function Header() {
           <Link to="/orders" className="header-link">{t('orders')}</Link>
           {user ? (
             <>
-              <span className="header-user">{t('greeting', user.firstName)}</span>
+              <Link to="/addresses" className="header-user" title={t('myAddresses')}>{t('greeting', user.firstName)}</Link>
               <button type="button" className="header-link header-auth header-logout" onClick={handleLogout}>{t('logout')}</button>
             </>
           ) : (

@@ -10,11 +10,12 @@ export function getToken() {
 
 export async function request(path, { method = 'GET', body, auth = false } = {}) {
   const headers = {}
+  const token = auth ? getToken() : null
   if (body) {
     headers['Content-Type'] = 'application/json'
   }
-  if (auth && getToken()) {
-    headers.Authorization = `Bearer ${getToken()}`
+  if (token) {
+    headers.Authorization = `Bearer ${token}`
   }
 
   let response
@@ -30,6 +31,9 @@ export async function request(path, { method = 'GET', body, auth = false } = {})
 
   const data = await response.json().catch(() => null)
   if (!response.ok) {
+    if (response.status === 401 && token && token === getToken()) {
+      window.dispatchEvent(new Event('token-expired'))
+    }
     const error = new Error(data?.message || 'errorNetwork')
     error.status = response.status
     error.errors = data?.errors || {}

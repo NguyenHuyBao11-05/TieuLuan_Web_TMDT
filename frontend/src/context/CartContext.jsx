@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
-import { addCartItem, clearServerCart, getCart, mergeCart, removeCartItem, updateCartItem } from '../api/cartApi'
+import { addCartItem, getCart, mergeCart, removeCartItem, updateCartItem } from '../api/cartApi'
 import { useAuth } from './AuthContext'
 
 const CartContext = createContext(null)
@@ -56,7 +56,7 @@ async function loadUserCart() {
 }
 
 export function CartProvider({ children }) {
-  const { user, logout } = useAuth()
+  const { user } = useAuth()
   const userId = user?.id ?? null
   const currentUserId = useRef(userId)
   const queue = useRef(Promise.resolve())
@@ -77,19 +77,10 @@ export function CartProvider({ children }) {
     }
   }
 
-  const handleError = (error) => {
-    if (error.status === 401 && currentUserId.current === userId) {
-      logout()
-    }
-  }
-
   const reloadCart = () =>
     runInOrder(loadUserCart)
       .then((data) => showCart(data))
-      .catch((error) => {
-        showCart([], error.message)
-        handleError(error)
-      })
+      .catch((error) => showCart([], error.message))
 
   useEffect(() => {
     currentUserId.current = userId
@@ -106,10 +97,7 @@ export function CartProvider({ children }) {
       saveGuestCart(newItems)
       return
     }
-    runInOrder(sendRequest).catch((error) => {
-      handleError(error)
-      reloadCart()
-    })
+    runInOrder(sendRequest).catch(reloadCart)
   }
 
   const addToCart = async (book, quantity = 1) => {
@@ -119,12 +107,7 @@ export function CartProvider({ children }) {
       saveGuestCart(newItems)
       return
     }
-    try {
-      showCart(await runInOrder(() => addCartItem(book.id, quantity)))
-    } catch (error) {
-      handleError(error)
-      throw error
-    }
+    showCart(await runInOrder(() => addCartItem(book.id, quantity)))
   }
 
   const updateQuantity = (bookId, quantity) => {
@@ -146,7 +129,13 @@ export function CartProvider({ children }) {
     )
   }
 
-  const clearCart = () => changeCart([], clearServerCart)
+  const submitCart = async (sendOrder) => {
+    try {
+      return await runInOrder(sendOrder)
+    } finally {
+      reloadCart()
+    }
+  }
 
   const cartCount = items.reduce((sum, item) => sum + item.quantity, 0)
   const subtotal = items.reduce((sum, item) => sum + item.quantity * item.book.price, 0)
@@ -164,7 +153,7 @@ export function CartProvider({ children }) {
         addToCart,
         updateQuantity,
         removeFromCart,
-        clearCart,
+        submitCart,
       }}
     >
       {children}

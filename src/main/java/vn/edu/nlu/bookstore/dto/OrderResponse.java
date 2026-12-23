@@ -1,0 +1,38 @@
+package vn.edu.nlu.bookstore.dto;
+
+import vn.edu.nlu.bookstore.entity.Order;
+import vn.edu.nlu.bookstore.entity.OrderStatus;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
+
+public record OrderResponse(
+		Long id,
+		OrderStatus status,
+		String recipientName,
+		String phone,
+		String addressLine,
+		String city,
+		String note,
+		List<OrderItemResponse> items,
+		BigDecimal shippingFee,
+		BigDecimal totalAmount,
+		LocalDateTime createdAt
+) {
+	public static OrderResponse from(Order order) {
+		return new OrderResponse(
+				order.getId(),
+				order.getStatus(),
+				order.getRecipientName(),
+				order.getPhone(),
+				order.getAddressLine(),
+				order.getCity(),
+				order.getNote(),
+				order.getItems().stream().map(OrderItemResponse::from).toList(),
+				order.getShippingFee(),
+				order.getTotalAmount(),
+				order.getCreatedAt()
+		);
+	}
+}

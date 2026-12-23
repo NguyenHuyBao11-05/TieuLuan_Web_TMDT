@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
+import { cancelOrder, getOrder } from '../api/orderApi'
 import BookCover from '../components/BookCover'
 import NotFoundPage from './NotFoundPage'
 import { useLanguage } from '../context/LanguageContext'
-import { cancelOrder, getOrderById, getOrderTotal } from '../data/orders'
 
 const steps = ['PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED']
 
@@ -11,27 +11,51 @@ function OrderDetailPage() {
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const { t, formatPrice, formatDate } = useLanguage()
-  const [order, setOrder] = useState(() => getOrderById(id))
+  const [order, setOrder] = useState(null)
+  const [error, setError] = useState(null)
+  const [cancelling, setCancelling] = useState(false)
 
-  if (!order) {
+  useEffect(() => {
+    getOrder(id).then(setOrder).catch(setError)
+  }, [id])
+
+  if (!order && error?.status === 404) {
     return <NotFoundPage />
   }
 
-  const handleCancel = () => {
-    if (window.confirm(t('cancelConfirm'))) {
-      cancelOrder(order.id)
-      setOrder(getOrderById(order.id))
+  if (!order) {
+    return (
+      <div className="page">
+        {error ? <div className="alert-error">{t(error.message)}</div> : <div className="empty">{t('loading')}</div>}
+      </div>
+    )
+  }
+
+  const handleCancel = async () => {
+    if (!window.confirm(t('cancelConfirm'))) {
+      return
+    }
+    setCancelling(true)
+    setError(null)
+    try {
+      setOrder(await cancelOrder(order.id))
+    } catch (err) {
+      setError(err)
+      getOrder(id).then(setOrder).catch(() => null)
+    } finally {
+      setCancelling(false)
     }
   }
 
   const currentStep = steps.indexOf(order.status)
-  const subtotal = order.items.reduce((sum, item) => sum + item.price * item.quantity, 0)
+  const subtotal = order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0)
 
   return (
     <div className="page">
       <div className="breadcrumb"><Link to="/orders">{t('myOrders')}</Link> / #{order.id}</div>
 
-      {searchParams.get('success') && (
+      {error && <div className="alert-error">{t(error.message)}</div>}
+      {searchParams.get('success') && order.status === 'PENDING' && (
         <div className="alert-success">{t('orderSuccess')}</div>
       )}
 
@@ -66,9 +90,9 @@ function OrderDetailPage() {
                 </Link>
                 <div className="cart-item-info">
                   <Link to={`/books/${book.id}`} className="cart-item-title">{book.title}</Link>
-                  <span className="muted">{formatPrice(item.price)} x {item.quantity}</span>
+                  <span className="muted">{formatPrice(item.unitPrice)} x {item.quantity}</span>
                 </div>
-                <span className="cart-item-total">{formatPrice(item.price * item.quantity)}</span>
+                <span className="cart-item-total">{formatPrice(item.unitPrice * item.quantity)}</span>
               </div>
             )
           })}
@@ -77,8 +101,9 @@ function OrderDetailPage() {
         <div>
           <div className="card summary">
             <h2>{t('deliverTo')}</h2>
-            <p><strong>{order.address.recipientName}</strong> - {order.address.phone}</p>
-            <p className="muted">{order.address.addressLine}, {order.address.city}</p>
+            <p><strong>{order.recipientName}</strong> - {order.phone}</p>
+            <p className="muted">{order.addressLine}, {order.city}</p>
+            {order.note && <p className="muted">{t('noteLabel')}: {order.note}</p>}
             <p className="muted">{t('cod')}</p>
           </div>
           <div className="card summary mt">
@@ -87,9 +112,9 @@ function OrderDetailPage() {
               <span>{t('shippingFee')}</span>
               <span>{order.shippingFee === 0 ? t('free') : formatPrice(order.shippingFee)}</span>
             </div>
-            <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(getOrderTotal(order))}</span></div>
+            <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(order.totalAmount)}</span></div>
             {order.status === 'PENDING' && (
-              <button type="button" className="button button-outline button-block" onClick={handleCancel}>{t('cancelOrder')}</button>
+              <button type="button" className="button button-outline button-block" onClick={handleCancel} disabled={cancelling}>{t('cancelOrder')}</button>
             )}
           </div>
         </div>

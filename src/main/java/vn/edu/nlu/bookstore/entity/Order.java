@@ -38,13 +38,27 @@ public class Order {
 	@JoinColumn(name = "user_id", nullable = false)
 	private User user;
 
-	@ManyToOne(fetch = FetchType.LAZY, optional = false)
-	@JoinColumn(name = "address_id", nullable = false)
-	private Address address;
+	@Column(name = "recipient_name", nullable = false, length = 150)
+	private String recipientName;
+
+	@Column(nullable = false, length = 20)
+	private String phone;
+
+	@Column(name = "address_line", nullable = false)
+	private String addressLine;
+
+	@Column(length = 100)
+	private String city;
+
+	@Column(length = 500)
+	private String note;
 
 	@Enumerated(EnumType.STRING)
 	@Column(nullable = false)
 	private OrderStatus status = OrderStatus.PENDING;
+
+	@Column(name = "shipping_fee", nullable = false, precision = 12, scale = 2)
+	private BigDecimal shippingFee;
 
 	@Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
 	private BigDecimal totalAmount;

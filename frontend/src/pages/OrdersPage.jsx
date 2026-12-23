@@ -1,14 +1,24 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { getOrders } from '../api/orderApi'
 import { useLanguage } from '../context/LanguageContext'
-import { getOrders, getOrderTotal, orderStatuses } from '../data/orders'
 
-const tabs = ['', ...orderStatuses]
+const tabs = ['', 'PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED']
 
 function OrdersPage() {
   const { t, formatPrice, formatDate } = useLanguage()
   const [status, setStatus] = useState('')
-  const orders = getOrders().filter((order) => !status || order.status === status)
+  const [orders, setOrders] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const shownOrders = orders.filter((order) => !status || order.status === status)
+
+  useEffect(() => {
+    getOrders()
+      .then(setOrders)
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false))
+  }, [])
 
   return (
     <div className="page">
@@ -26,9 +36,11 @@ function OrdersPage() {
         ))}
       </div>
 
-      {orders.length === 0 && <div className="empty card">{t('noOrders')}</div>}
+      {loading && <div className="empty">{t('loading')}</div>}
+      {error && <div className="alert-error">{t(error)}</div>}
+      {!loading && !error && shownOrders.length === 0 && <div className="empty card">{t('noOrders')}</div>}
 
-      {orders.map((order) => {
+      {shownOrders.map((order) => {
         const first = order.items[0]
         const more = order.items.length - 1
         return (
@@ -40,7 +52,7 @@ function OrdersPage() {
             </div>
             <div className="order-row-right">
               <span className={`status status-${order.status.toLowerCase()}`}>{t(`status${order.status}`)}</span>
-              <span className="price">{formatPrice(getOrderTotal(order))}</span>
+              <span className="price">{formatPrice(order.totalAmount)}</span>
             </div>
           </Link>
         )

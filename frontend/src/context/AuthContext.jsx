@@ -48,14 +48,19 @@ export function AuthProvider({ children }) {
       .finally(() => setChecking(false))
   }, [])
 
-  const loginSuccess = (response) => {
-    saveAuth(response.accessToken, response.user)
-    setUser(response.user)
-  }
-
   const logout = () => {
     saveAuth(null)
     setUser(null)
+  }
+
+  useEffect(() => {
+    window.addEventListener('token-expired', logout)
+    return () => window.removeEventListener('token-expired', logout)
+  }, [])
+
+  const loginSuccess = (response) => {
+    saveAuth(response.accessToken, response.user)
+    setUser(response.user)
   }
 
   return (

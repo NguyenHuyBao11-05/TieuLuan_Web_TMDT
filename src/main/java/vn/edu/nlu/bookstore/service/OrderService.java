@@ -1,0 +1,118 @@
+package vn.edu.nlu.bookstore.service;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import vn.edu.nlu.bookstore.dto.OrderRequest;
+import vn.edu.nlu.bookstore.dto.OrderResponse;
+import vn.edu.nlu.bookstore.entity.Address;
+import vn.edu.nlu.bookstore.entity.Book;
+import vn.edu.nlu.bookstore.entity.CartItem;
+import vn.edu.nlu.bookstore.entity.Order;
+import vn.edu.nlu.bookstore.entity.OrderItem;
+import vn.edu.nlu.bookstore.entity.OrderStatus;
+import vn.edu.nlu.bookstore.entity.User;
+import vn.edu.nlu.bookstore.exception.ApiException;
+import vn.edu.nlu.bookstore.repository.BookRepository;
+import vn.edu.nlu.bookstore.repository.CartItemRepository;
+import vn.edu.nlu.bookstore.repository.OrderRepository;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class OrderService {
+
+	private static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
+	private static final BigDecimal FREE_SHIPPING_FROM = new BigDecimal("300000");
+
+	private final OrderRepository orderRepository;
+	private final CartItemRepository cartItemRepository;
+	private final BookRepository bookRepository;
+	private final AddressService addressService;
+	private final AuthService authService;
+
+	@Transactional(readOnly = true)
+	public List<OrderResponse> getOrders(String email) {
+		User user = authService.findUser(email);
+		return orderRepository.findByUserIdOrderByIdDesc(user.getId()).stream()
+				.map(OrderResponse::from)
+				.toList();
+	}
+
+	@Transactional(readOnly = true)
+	public OrderResponse getOrder(String email, Long id) {
+		User user = authService.findUser(email);
+		return orderRepository.findByIdAndUserId(id, user.getId())
+				.map(OrderResponse::from)
+				.orElseThrow(this::orderNotFound);
+	}
+
+	@Transactional
+	public OrderResponse createOrder(String email, OrderRequest request) {
+		User user = authService.findUser(email);
+		Address address = addressService.findAddress(user, request.addressId());
+
+		List<CartItem> cartItems = cartItemRepository.findAllForUpdate(user.getId());
+		if (cartItems.isEmpty()) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Giỏ hàng đang trống");
+		}
+		bookRepository.findAllForUpdate(cartItems.stream().map(item -> item.getBook().getId()).toList());
+
+		Order order = new Order();
+		order.setUser(user);
+		order.setRecipientName(address.getRecipientName());
+		order.setPhone(address.getPhone());
+		order.setAddressLine(address.getAddressLine());
+		order.setCity(address.getCity());
+		order.setNote(request.note() == null || request.note().isBlank() ? null : request.note().trim());
+
+		BigDecimal subtotal = BigDecimal.ZERO;
+		for (CartItem cartItem : cartItems) {
+			Book book = cartItem.getBook();
+			int quantity = cartItem.getQuantity();
+			if (quantity > book.getStockQuantity()) {
+				throw new ApiException(HttpStatus.CONFLICT, "Số lượng vượt quá số sách còn trong kho");
+			}
+			book.setStockQuantity(book.getStockQuantity() - quantity);
+
+			OrderItem item = new OrderItem();
+			item.setOrder(order);
+			item.setBook(book);
+			item.setQuantity(quantity);
+			item.setUnitPrice(book.getPrice());
+			order.getItems().add(item);
+
+			subtotal = subtotal.add(book.getPrice().multiply(BigDecimal.valueOf(quantity)));
+		}
+
+		order.setShippingFee(subtotal.compareTo(FREE_SHIPPING_FROM) >= 0 ? BigDecimal.ZERO : SHIPPING_FEE);
+		order.setTotalAmount(subtotal.add(order.getShippingFee()));
+		orderRepository.save(order);
+		cartItemRepository.deleteAll(cartItems);
+		return OrderResponse.from(order);
+	}
+
+	@Transactional
+	public OrderResponse cancelOrder(String email, Long id) {
+		User user = authService.findUser(email);
+		Order order = orderRepository.findForUpdate(id, user.getId()).orElseThrow(this::orderNotFound);
+		if (order.getStatus() != OrderStatus.PENDING) {
+			throw new ApiException(HttpStatus.CONFLICT, "Chỉ hủy được đơn hàng đang chờ xác nhận");
+		}
+
+		bookRepository.findAllForUpdate(order.getItems().stream().map(item -> item.getBook().getId()).toList());
+		for (OrderItem item : order.getItems()) {
+			Book book = item.getBook();
+			book.setStockQuantity(book.getStockQuantity() + item.getQuantity());
+		}
+		order.setStatus(OrderStatus.CANCELLED);
+		return OrderResponse.from(order);
+	}
+
+	private ApiException orderNotFound() {
+		return new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy đơn hàng");
+	}
+}

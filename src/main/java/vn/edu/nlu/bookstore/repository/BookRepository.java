@@ -1,8 +1,10 @@
 package vn.edu.nlu.bookstore.repository;
 
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import vn.edu.nlu.bookstore.entity.Book;
@@ -32,4 +34,8 @@ public interface BookRepository extends JpaRepository<Book, Long> {
 	List<Book> findDistinctByCategoriesInAndIdNot(Collection<Category> categories, Long id, Pageable pageable);
 
 	long countByCategoriesId(Long categoryId);
+
+	@Lock(LockModeType.PESSIMISTIC_WRITE)
+	@Query("SELECT b FROM Book b WHERE b.id IN :ids ORDER BY b.id")
+	List<Book> findAllForUpdate(@Param("ids") Collection<Long> ids);
 }

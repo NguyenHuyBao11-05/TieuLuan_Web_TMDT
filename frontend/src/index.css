@@ -1182,6 +1182,60 @@ textarea:focus,
   background-color: #fff4ee;
 }
 
+.order-head .button {
+  margin-bottom: 16px;
+}
+
+.address-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 10px;
+  border: 1.5px solid var(--color-border);
+  border-radius: 8px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+
+.address-option input {
+  margin-top: 5px;
+}
+
+.address-option.selected {
+  border-color: var(--color-primary);
+  background-color: #fff4ee;
+}
+
+.address-text {
+  display: block;
+}
+
+.address-badge {
+  margin-left: 8px;
+}
+
+.address-form {
+  margin-bottom: 16px;
+}
+
+.address-form .address-actions {
+  margin-top: 16px;
+}
+
+.address-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.address-actions {
+  display: flex;
+  gap: 12px;
+}
+
 .auth-page {
   display: flex;
   justify-content: center;

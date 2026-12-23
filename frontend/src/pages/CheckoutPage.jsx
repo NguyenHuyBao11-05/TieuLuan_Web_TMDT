@@ -1,35 +1,44 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
+import { createAddress, getAddresses } from '../api/addressApi'
+import { createOrder } from '../api/orderApi'
+import AddressFields from '../components/AddressFields'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
-import { createOrder } from '../data/orders'
+import { newAddressForm, validateAddress } from '../utils/address'
 import { getShippingFee } from '../utils/format'
 
-const emptyForm = { recipientName: '', phone: '', addressLine: '', city: '', note: '' }
-
-function validate(form) {
-  const errors = {}
-  if (!form.recipientName.trim()) errors.recipientName = 'errorRecipientName'
-  if (!/^0[35789]\d{8}$/.test(form.phone.trim())) errors.phone = 'errorPhone'
-  if (!form.addressLine.trim()) errors.addressLine = 'errorAddressLine'
-  if (!form.city.trim()) errors.city = 'errorCity'
-  return errors
-}
-
 function CheckoutPage() {
-  const { cartItems, subtotal, enoughStock, cartLoading, clearCart } = useCart()
+  const { cartItems, subtotal, enoughStock, cartLoading, submitCart } = useCart()
   const { user } = useAuth()
   const { t, formatPrice } = useLanguage()
-  const [form, setForm] = useState({ ...emptyForm, recipientName: user?.fullName || '', phone: user?.phone || '' })
+  const [addresses, setAddresses] = useState(null)
+  const [addressId, setAddressId] = useState(null)
+  const [form, setForm] = useState(() => newAddressForm(user))
+  const [note, setNote] = useState('')
   const [errors, setErrors] = useState({})
+  const [message, setMessage] = useState('')
+  const [submitting, setSubmitting] = useState(false)
   const [orderId, setOrderId] = useState(null)
+
+  useEffect(() => {
+    getAddresses()
+      .then((data) => {
+        setAddresses(data)
+        setAddressId(data[0]?.id ?? null)
+      })
+      .catch((error) => {
+        setAddresses([])
+        setMessage(error.message)
+      })
+  }, [])
 
   if (orderId) {
     return <Navigate to={`/orders/${orderId}?success=1`} replace />
   }
 
-  if (cartLoading) {
+  if (cartLoading || !addresses) {
     return <div className="page"><div className="empty">{t('loading')}</div></div>
   }
 
@@ -39,20 +48,32 @@ function CheckoutPage() {
 
   const shippingFee = getShippingFee(subtotal)
 
-  const handleChange = (event) => {
-    setForm({ ...form, [event.target.name]: event.target.value })
+  const saveNewAddress = async () => {
+    const address = await createAddress(form)
+    setAddresses([...addresses, address])
+    setAddressId(address.id)
+    return address.id
   }
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault()
-    const result = validate(form)
+    const result = addressId ? {} : validateAddress(form)
     setErrors(result)
+    setMessage('')
     if (Object.keys(result).length > 0) {
       return
     }
-    const order = createOrder(form, cartItems, shippingFee)
-    setOrderId(order.id)
-    clearCart()
+
+    setSubmitting(true)
+    try {
+      const selectedId = addressId || (await saveNewAddress())
+      const order = await submitCart(() => createOrder(selectedId, note))
+      setOrderId(order.id)
+    } catch (error) {
+      setErrors(error.errors || {})
+      setMessage(error.message)
+      setSubmitting(false)
+    }
   }
 
   return (
@@ -62,31 +83,27 @@ function CheckoutPage() {
       <form className="cart-layout" onSubmit={handleSubmit} noValidate>
         <div className="card">
           <h2>{t('shippingInfo')}</h2>
-          <div className="form-grid">
-            <div className="form-field">
-              <label htmlFor="recipientName">{t('recipientName')}</label>
-              <input id="recipientName" name="recipientName" value={form.recipientName} onChange={handleChange} />
-              {errors.recipientName && <span className="error-text">{t(errors.recipientName)}</span>}
-            </div>
-            <div className="form-field">
-              <label htmlFor="phone">{t('phone')}</label>
-              <input id="phone" name="phone" type="tel" value={form.phone} onChange={handleChange} />
-              {errors.phone && <span className="error-text">{t(errors.phone)}</span>}
-            </div>
-            <div className="form-field form-field-full">
-              <label htmlFor="addressLine">{t('addressLine')}</label>
-              <input id="addressLine" name="addressLine" value={form.addressLine} onChange={handleChange} />
-              {errors.addressLine && <span className="error-text">{t(errors.addressLine)}</span>}
-            </div>
-            <div className="form-field form-field-full">
-              <label htmlFor="city">{t('city')}</label>
-              <input id="city" name="city" value={form.city} onChange={handleChange} />
-              {errors.city && <span className="error-text">{t(errors.city)}</span>}
-            </div>
-            <div className="form-field form-field-full">
-              <label htmlFor="note">{t('note')}</label>
-              <textarea id="note" name="note" rows="2" value={form.note} onChange={handleChange} />
-            </div>
+          {addresses.map((address) => (
+            <label key={address.id} className={addressId === address.id ? 'address-option selected' : 'address-option'}>
+              <input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} />
+              <span>
+                <strong>{address.recipientName}</strong> - {address.phone}
+                {address.isDefault && <span className="badge address-badge">{t('defaultAddress')}</span>}
+                <span className="muted address-text">{address.addressLine}, {address.city}</span>
+              </span>
+            </label>
+          ))}
+          {addresses.length > 0 && (
+            <label className={addressId ? 'address-option' : 'address-option selected'}>
+              <input type="radio" name="address" checked={!addressId} onChange={() => setAddressId(null)} />
+              {t('otherAddress')}
+            </label>
+          )}
+          {!addressId && <AddressFields form={form} errors={errors} onChange={setForm} />}
+
+          <div className="form-field mt">
+            <label htmlFor="note">{t('note')}</label>
+            <textarea id="note" rows="2" maxLength={500} value={note} onChange={(event) => setNote(event.target.value)} />
           </div>
 
           <h2 className="mt">{t('paymentMethod')}</h2>
@@ -110,7 +127,10 @@ function CheckoutPage() {
             <span>{shippingFee === 0 ? t('free') : formatPrice(shippingFee)}</span>
           </div>
           <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + shippingFee)}</span></div>
-          <button type="submit" className="button button-block">{t('confirmOrder')}</button>
+          {message && <p className="error-text">{t(message)}</p>}
+          <button type="submit" className="button button-block" disabled={submitting}>
+            {submitting ? t('placingOrder') : t('confirmOrder')}
+          </button>
         </div>
       </form>
     </div>

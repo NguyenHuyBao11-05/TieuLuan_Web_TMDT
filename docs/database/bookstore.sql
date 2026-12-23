@@ -105,12 +105,16 @@ CREATE TABLE cart_items (
 CREATE TABLE orders (
     id              BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id         BIGINT NOT NULL,
-    address_id      BIGINT NOT NULL,
+    recipient_name  VARCHAR(150) NOT NULL,
+    phone           VARCHAR(20) NOT NULL,
+    address_line    VARCHAR(255) NOT NULL,
+    city            VARCHAR(100),
+    note            VARCHAR(500),
     status          ENUM('PENDING','CONFIRMED','SHIPPING','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+    shipping_fee    DECIMAL(12,2) NOT NULL DEFAULT 0,
     total_amount    DECIMAL(12,2) NOT NULL,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_order_user    FOREIGN KEY (user_id)    REFERENCES users(id),
-    CONSTRAINT fk_order_address FOREIGN KEY (address_id) REFERENCES addresses(id)
+    CONSTRAINT fk_order_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE order_items (
