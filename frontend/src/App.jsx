@@ -14,6 +14,9 @@ import OrderDetailPage from './pages/OrderDetailPage'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import NotFoundPage from './pages/NotFoundPage'
+import AdminDashboardPage from './pages/AdminDashboardPage'
+import AdminOrdersPage from './pages/AdminOrdersPage'
+import AdminBooksPage from './pages/AdminBooksPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -45,6 +48,9 @@ function App() {
           <Route path="/addresses" element={<ProtectedRoute><AddressesPage /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
           <Route path="/orders/:id" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+          <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboardPage /></ProtectedRoute>} />
+          <Route path="/admin/orders" element={<ProtectedRoute adminOnly><AdminOrdersPage /></ProtectedRoute>} />
+          <Route path="/admin/books" element={<ProtectedRoute adminOnly><AdminBooksPage /></ProtectedRoute>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="*" element={<NotFoundPage />} />

@@ -59,6 +59,7 @@ function Header() {
         </form>
 
         <div className="header-actions">
+          {user?.role === 'ADMIN' && <Link to="/admin" className="header-link header-admin">{t('admin')}</Link>}
           <Link to="/orders" className="header-link">{t('orders')}</Link>
           {user ? (
             <>

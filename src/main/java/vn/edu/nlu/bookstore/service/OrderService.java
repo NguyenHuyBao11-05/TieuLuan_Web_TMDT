@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.nlu.bookstore.dto.AdminOrderResponse;
 import vn.edu.nlu.bookstore.dto.OrderRequest;
 import vn.edu.nlu.bookstore.dto.OrderResponse;
 import vn.edu.nlu.bookstore.entity.Address;
@@ -108,14 +109,49 @@ public class OrderService {
 			throw new ApiException(HttpStatus.CONFLICT, "Chỉ hủy được đơn hàng đang chờ xác nhận");
 		}
 
+		restoreStock(order);
+		order.setStatus(OrderStatus.CANCELLED);
+		return OrderResponse.from(order);
+	}
+
+	@Transactional(readOnly = true)
+	public List<AdminOrderResponse> getAllOrders() {
+		return orderRepository.findAllByOrderByIdDesc().stream()
+				.map(AdminOrderResponse::from)
+				.toList();
+	}
+
+	@Transactional
+	public AdminOrderResponse updateStatus(Long id, OrderStatus status) {
+		Order order = orderRepository.findByIdForUpdate(id).orElseThrow(this::orderNotFound);
+		if (!canChangeStatus(order.getStatus(), status)) {
+			throw new ApiException(HttpStatus.CONFLICT, "Không thể chuyển đơn hàng sang trạng thái này");
+		}
+
+		if (status == OrderStatus.CANCELLED) {
+			restoreStock(order);
+		}
+		order.setStatus(status);
+		return AdminOrderResponse.from(order);
+	}
+
+	private boolean canChangeStatus(OrderStatus current, OrderStatus next) {
+		return switch (next) {
+			case CONFIRMED -> current == OrderStatus.PENDING;
+			case SHIPPING -> current == OrderStatus.CONFIRMED;
+			case DELIVERED -> current == OrderStatus.SHIPPING;
+			case CANCELLED -> current == OrderStatus.PENDING || current == OrderStatus.CONFIRMED;
+			case PENDING -> false;
+		};
+	}
+
+	private void restoreStock(Order order) {
 		bookRepository.findAllForUpdate(order.getItems().stream().map(item -> item.getBook().getId()).toList());
 		for (OrderItem item : order.getItems()) {
 			Book book = item.getBook();
 			book.setStockQuantity(book.getStockQuantity() + item.getQuantity());
-			interactionService.removeLastPurchase(user, book);
+			interactionService.removeLastPurchase(order.getUser(), book);
 		}
-		order.setStatus(OrderStatus.CANCELLED);
-		return OrderResponse.from(order);
 	}
 
 	@Transactional

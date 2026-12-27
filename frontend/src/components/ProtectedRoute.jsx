@@ -2,7 +2,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 
-function ProtectedRoute({ children }) {
+function ProtectedRoute({ children, adminOnly = false }) {
   const { user, checking } = useAuth()
   const { t } = useLanguage()
   const location = useLocation()
@@ -13,6 +13,10 @@ function ProtectedRoute({ children }) {
 
   if (!user) {
     return <Navigate to="/login" state={{ from: location.pathname + location.search }} replace />
+  }
+
+  if (adminOnly && user.role !== 'ADMIN') {
+    return <Navigate to="/" replace />
   }
 
   return children

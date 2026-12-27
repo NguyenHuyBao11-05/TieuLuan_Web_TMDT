@@ -43,6 +43,7 @@ public class SecurityConfig {
 				.sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
 				.authorizeHttpRequests(auth -> auth
 						.requestMatchers("/api/auth/register", "/api/auth/login", "/error").permitAll()
+						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/books/*/my-review").authenticated()
 						.requestMatchers(HttpMethod.GET, "/api/books/**", "/api/categories").permitAll()
 						.anyRequest().authenticated())

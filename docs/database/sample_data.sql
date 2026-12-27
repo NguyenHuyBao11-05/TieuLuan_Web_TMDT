@@ -101,3 +101,7 @@ INSERT INTO book_categories (book_id, category_id) VALUES
     (22, 5),
     (23, 4),
     (24, 6);
+
+INSERT INTO users (last_name, first_name, email, password_hash, role) VALUES
+    ('Quản trị', 'Admin', 'admin1105@gmail.com', '$2a$10$0.7FlZJ0/XkiD4zttpy5dOcQqPc3EcUrw3B750fSN/odZWYVapvpq', 'ADMIN')
+ON DUPLICATE KEY UPDATE role = 'ADMIN';

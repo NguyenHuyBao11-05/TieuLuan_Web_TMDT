@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.edu.nlu.bookstore.dto.BookResponse;
+import vn.edu.nlu.bookstore.dto.BookUpdateRequest;
 import vn.edu.nlu.bookstore.dto.PageResponse;
 import vn.edu.nlu.bookstore.dto.ReviewResponse;
 import vn.edu.nlu.bookstore.entity.Book;
@@ -87,6 +88,15 @@ public class BookService {
 	private Book findBook(Long id) {
 		return bookRepository.findById(id)
 				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sách"));
+	}
+
+	@Transactional
+	public BookResponse updateBook(Long id, BookUpdateRequest request) {
+		Book book = bookRepository.findByIdForUpdate(id)
+				.orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Không tìm thấy sách"));
+		book.setPrice(request.price());
+		book.setStockQuantity(request.stockQuantity());
+		return BookResponse.from(book);
 	}
 
 	private Sort toSort(String sort) {
