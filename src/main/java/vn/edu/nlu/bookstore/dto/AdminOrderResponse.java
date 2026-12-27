@@ -6,6 +6,9 @@ import vn.edu.nlu.bookstore.entity.OrderStatus;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public record AdminOrderResponse(
 		Long id,
@@ -20,10 +23,9 @@ public record AdminOrderResponse(
 		LocalDateTime createdAt
 ) {
 	public static AdminOrderResponse from(Order order) {
-		String address = order.getAddressLine();
-		if (order.getCity() != null) {
-			address = address + ", " + order.getCity();
-		}
+		String address = Stream.of(order.getAddressLine(), order.getWard(), order.getCity())
+				.filter(Objects::nonNull)
+				.collect(Collectors.joining(", "));
 
 		return new AdminOrderResponse(
 				order.getId(),

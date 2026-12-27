@@ -6,7 +6,7 @@ import AddressFields from '../components/AddressFields'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
-import { newAddressForm, validateAddress } from '../utils/address'
+import { formatAddress, newAddressForm, validateAddress } from '../utils/address'
 import { getShippingFee } from '../utils/format'
 
 function CheckoutPage() {
@@ -26,7 +26,7 @@ function CheckoutPage() {
     getAddresses()
       .then((data) => {
         setAddresses(data)
-        setAddressId(data[0]?.id ?? null)
+        setAddressId(data.find((address) => address.wardCode)?.id ?? null)
       })
       .catch((error) => {
         setAddresses([])
@@ -85,11 +85,18 @@ function CheckoutPage() {
           <h2>{t('shippingInfo')}</h2>
           {addresses.map((address) => (
             <label key={address.id} className={addressId === address.id ? 'address-option selected' : 'address-option'}>
-              <input type="radio" name="address" checked={addressId === address.id} onChange={() => setAddressId(address.id)} />
+              <input
+                type="radio"
+                name="address"
+                checked={addressId === address.id}
+                disabled={!address.wardCode}
+                onChange={() => setAddressId(address.id)}
+              />
               <span>
                 <strong>{address.recipientName}</strong> - {address.phone}
                 {address.isDefault && <span className="badge address-badge">{t('defaultAddress')}</span>}
-                <span className="muted address-text">{address.addressLine}, {address.city}</span>
+                <span className="muted address-text">{formatAddress(address)}</span>
+                {!address.wardCode && <Link to="/addresses" className="error-text address-text">{t('oldAddress')}</Link>}
               </span>
             </label>
           ))}

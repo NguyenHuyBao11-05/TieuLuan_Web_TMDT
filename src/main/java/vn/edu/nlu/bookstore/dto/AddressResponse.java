@@ -7,11 +7,15 @@ public record AddressResponse(
 		String recipientName,
 		String phone,
 		String addressLine,
+		Integer provinceCode,
 		String city,
+		Integer wardCode,
+		String ward,
 		Boolean isDefault
 ) {
 	public static AddressResponse from(Address address) {
 		return new AddressResponse(address.getId(), address.getRecipientName(), address.getPhone(),
-				address.getAddressLine(), address.getCity(), address.getIsDefault());
+				address.getAddressLine(), address.getProvinceCode(), address.getCity(),
+				address.getWardCode(), address.getWard(), address.getIsDefault());
 	}
 }

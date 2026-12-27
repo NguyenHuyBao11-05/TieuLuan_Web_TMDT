@@ -3,7 +3,7 @@ import { createAddress, deleteAddress, getAddresses, updateAddress } from '../ap
 import AddressFields from '../components/AddressFields'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
-import { newAddressForm, validateAddress } from '../utils/address'
+import { formatAddress, newAddressForm, validateAddress } from '../utils/address'
 
 function AddressesPage() {
   const { user } = useAuth()
@@ -91,10 +91,11 @@ function AddressesPage() {
               <strong>{address.recipientName}</strong> - {address.phone}
               {address.isDefault && <span className="badge address-badge">{t('defaultAddress')}</span>}
             </p>
-            <p className="muted">{address.addressLine}, {address.city}</p>
+            <p className="muted">{formatAddress(address)}</p>
+            {!address.wardCode && <p className="error-text">{t('oldAddress')}</p>}
           </div>
           <div className="address-actions">
-            {!address.isDefault && (
+            {!address.isDefault && address.wardCode && (
               <button
                 type="button"
                 className="link-button"

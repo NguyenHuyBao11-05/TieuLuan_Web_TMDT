@@ -1,10 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react'
-import en from '../i18n/en'
+import { loadTranslations, requestTranslation, resetRequestedTexts, saveTranslations } from '../i18n/translator'
 import vi from '../i18n/vi'
 
 const LanguageContext = createContext(null)
 
-const texts = { vi, en }
 const locales = { vi: 'vi-VN', en: 'en-GB' }
 
 function loadLanguage() {
@@ -17,16 +16,28 @@ function loadLanguage() {
 
 export function LanguageProvider({ children }) {
   const [language, setLanguage] = useState(loadLanguage)
+  const [translations, setTranslations] = useState(loadTranslations)
   const locale = locales[language]
 
-  const t = (key, ...params) => {
-    const text = texts[language][key] || key
-    return typeof text === 'function' ? text(...params) : text
+  const addTranslations = (data) => setTranslations((current) => ({ ...current, ...data }))
+
+  const translate = (text) => {
+    if (language === 'vi' || !text) {
+      return text
+    }
+    if (!translations[text]) {
+      requestTranslation(text, addTranslations)
+    }
+    return translations[text] || text
   }
 
-  const toggleLanguage = () => setLanguage(language === 'vi' ? 'en' : 'vi')
+  const t = (key, ...params) =>
+    params.reduce((text, param, index) => text.replace(`{${index}}`, () => param), translate(vi[key] || key))
 
-  const pickText = (vietnamese, english) => (language === 'en' && english ? english : vietnamese)
+  const toggleLanguage = () => {
+    resetRequestedTexts()
+    setLanguage(language === 'vi' ? 'en' : 'vi')
+  }
 
   const formatNumber = (value) => value.toLocaleString(locale)
 
@@ -34,9 +45,24 @@ export function LanguageProvider({ children }) {
 
   const formatDate = (value) => new Date(value).toLocaleDateString(locale)
 
+  const siteTitle = t('siteTitle')
+
+  useEffect(() => {
+    document.title = siteTitle
+  }, [siteTitle])
+
+  useEffect(() => {
+    saveTranslations(translations)
+  }, [translations])
+
   useEffect(() => {
     document.documentElement.lang = language
-    document.title = texts[language].siteTitle
+    if (language === 'en') {
+      const saved = loadTranslations()
+      Object.values(vi)
+        .filter((text) => !saved[text])
+        .forEach((text) => requestTranslation(text, addTranslations))
+    }
     try {
       localStorage.setItem('language', language)
     } catch {
@@ -45,7 +71,7 @@ export function LanguageProvider({ children }) {
   }, [language])
 
   return (
-    <LanguageContext.Provider value={{ language, toggleLanguage, t, pickText, formatNumber, formatPrice, formatDate }}>
+    <LanguageContext.Provider value={{ language, toggleLanguage, t, translate, formatNumber, formatPrice, formatDate }}>
       {children}
     </LanguageContext.Provider>
   )

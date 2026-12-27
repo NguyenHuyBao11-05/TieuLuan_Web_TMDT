@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { cancelOrder, confirmReceived, getOrder } from '../api/orderApi'
+import { formatAddress } from '../utils/address'
 import BookCover from '../components/BookCover'
 import NotFoundPage from './NotFoundPage'
 import { useLanguage } from '../context/LanguageContext'
@@ -105,7 +106,7 @@ function OrderDetailPage() {
           <div className="card">
             <h2>{t('deliverTo')}</h2>
             <p><strong>{order.recipientName}</strong> - {order.phone}</p>
-            <p className="muted">{order.addressLine}, {order.city}</p>
+            <p className="muted">{formatAddress(order)}</p>
             {order.note && <p className="muted">{t('noteLabel')}: {order.note}</p>}
             <p className="muted">{t('cod')}</p>
           </div>

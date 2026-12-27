@@ -3,7 +3,7 @@ import { useLanguage } from '../context/LanguageContext'
 import useCategories from '../hooks/useCategories'
 
 function Footer() {
-  const { t, pickText } = useLanguage()
+  const { t, translate } = useLanguage()
   const categories = useCategories()
 
   return (
@@ -20,7 +20,7 @@ function Footer() {
           <h3>{t('footerCategories')}</h3>
           {categories.slice(0, 4).map((category) => (
             <Link key={category.id} to={`/books?category=${category.slug}`}>
-              {pickText(category.name, category.nameEn)}
+              {translate(category.name)}
             </Link>
           ))}
         </div>

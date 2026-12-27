@@ -18,7 +18,7 @@ const sortOptions = [
 
 function BookListPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const { t, pickText, formatPrice } = useLanguage()
+  const { t, translate, formatPrice } = useLanguage()
   const categories = useCategories()
   const [result, setResult] = useState({ content: [], totalElements: 0, totalPages: 0 })
   const [loading, setLoading] = useState(true)
@@ -73,7 +73,7 @@ function BookListPage() {
 
   const category = categories.find((c) => c.slug === categorySlug)
   let title = t('allBooks')
-  if (category) title = pickText(category.name, category.nameEn)
+  if (category) title = translate(category.name)
   if (q) title = t('searchResult', q)
 
   let content
@@ -112,7 +112,7 @@ function BookListPage() {
                   checked={categorySlug === c.slug}
                   onChange={() => updateParam('category', c.slug)}
                 />
-                {pickText(c.name, c.nameEn)}
+                {translate(c.name)}
               </label>
             ))}
           </div>

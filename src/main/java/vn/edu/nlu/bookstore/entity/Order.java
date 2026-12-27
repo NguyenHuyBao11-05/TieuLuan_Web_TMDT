@@ -48,6 +48,9 @@ public class Order {
 	private String addressLine;
 
 	@Column(length = 100)
+	private String ward;
+
+	@Column(length = 100)
 	private String city;
 
 	@Column(length = 500)

@@ -26,7 +26,7 @@ docs/
 
 ## Cách chạy
 
-1. Chạy file `docs/database/bookstore.sql` trong MySQL để tạo cơ sở dữ liệu, sau đó chạy file `docs/database/sample_data.sql` để thêm dữ liệu sách mẫu.
+1. Chạy file `docs/database/bookstore.sql` trong MySQL để tạo cơ sở dữ liệu, sau đó chạy lần lượt file `docs/database/sample_data.sql` (dữ liệu sách mẫu) và `docs/database/translations.sql` (các câu tiếng Anh đã dịch).
 2. Sửa username, password MySQL trong `src/main/resources/application.properties`.
 3. Tạo biến môi trường `JWT_SECRET`, giá trị là chuỗi Base64 32 byte. Có thể tạo bằng PowerShell:
    ```

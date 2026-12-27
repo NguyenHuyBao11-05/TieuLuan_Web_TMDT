@@ -20,8 +20,7 @@ public record BookResponse(
 		String coverImageUrl,
 		BigDecimal averageRating,
 		Integer ratingCount,
-		String description,
-		String descriptionEn
+		String description
 ) {
 	public static BookResponse from(Book book) {
 		List<CategoryResponse> categories = book.getCategories().stream()
@@ -43,8 +42,7 @@ public record BookResponse(
 				book.getCoverImageUrl(),
 				book.getAverageRating(),
 				book.getRatingCount(),
-				book.getDescription(),
-				book.getDescriptionEn()
+				book.getDescription()
 		);
 	}
 }

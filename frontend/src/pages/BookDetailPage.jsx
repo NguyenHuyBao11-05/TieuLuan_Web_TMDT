@@ -26,7 +26,7 @@ function BookDetailPage() {
   const location = useLocation()
   const { user } = useAuth()
   const { addToCart } = useCart()
-  const { t, pickText, formatNumber, formatPrice, formatDate } = useLanguage()
+  const { t, translate, formatNumber, formatPrice, formatDate } = useLanguage()
   const [book, setBook] = useState(null)
   const [related, setRelated] = useState([])
   const [reviews, setReviews] = useState([])
@@ -153,7 +153,7 @@ function BookDetailPage() {
     <div className="page">
       <div className="breadcrumb">
         <Link to="/">{t('home')}</Link> /{' '}
-        {category && <><Link to={`/books?category=${category.slug}`}>{pickText(category.name, category.nameEn)}</Link> / </>}
+        {category && <><Link to={`/books?category=${category.slug}`}>{translate(category.name)}</Link> / </>}
         {book.title}
       </div>
 
@@ -163,7 +163,7 @@ function BookDetailPage() {
         </div>
 
         <div className="detail-info">
-          {category && <Link to={`/books?category=${category.slug}`} className="book-category">{pickText(category.name, category.nameEn)}</Link>}
+          {category && <Link to={`/books?category=${category.slug}`} className="book-category">{translate(category.name)}</Link>}
           <h1 className="detail-title">{book.title}</h1>
           <p className="muted">{t('author')}: <strong>{book.author}</strong></p>
           <div className="detail-rating">
@@ -206,7 +206,7 @@ function BookDetailPage() {
 
       <section className="section card">
         <h2>{t('aboutBook')}</h2>
-        <p className="description">{pickText(book.description, book.descriptionEn)}</p>
+        <p className="description">{translate(book.description)}</p>
       </section>
 
       <section className="section card review-section" ref={reviewSection}>

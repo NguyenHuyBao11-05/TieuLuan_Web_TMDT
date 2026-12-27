@@ -45,7 +45,8 @@ public class SecurityConfig {
 						.requestMatchers("/api/auth/register", "/api/auth/login", "/error").permitAll()
 						.requestMatchers("/api/admin/**").hasRole("ADMIN")
 						.requestMatchers("/api/books/*/my-review").authenticated()
-						.requestMatchers(HttpMethod.GET, "/api/books/**", "/api/categories").permitAll()
+						.requestMatchers(HttpMethod.GET, "/api/books/**", "/api/categories", "/api/provinces/**").permitAll()
+						.requestMatchers(HttpMethod.POST, "/api/translations").permitAll()
 						.anyRequest().authenticated())
 				.oauth2ResourceServer(oauth2 -> oauth2.jwt(jwt -> jwt.jwtAuthenticationConverter(jwtAuthenticationConverter())));
 		return http.build();

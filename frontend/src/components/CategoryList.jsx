@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 import { useLanguage } from '../context/LanguageContext'
 
 function CategoryList({ categories }) {
-  const { t, pickText, formatNumber } = useLanguage()
+  const { t, translate, formatNumber } = useLanguage()
 
   return (
     <section className="section">
@@ -12,7 +12,7 @@ function CategoryList({ categories }) {
       <div className="category-grid">
         {categories.map((category) => (
           <Link key={category.id} to={`/books?category=${category.slug}`} className={`category-card category-${category.id}`}>
-            <span className="category-name">{pickText(category.name, category.nameEn)}</span>
+            <span className="category-name">{translate(category.name)}</span>
             <span className="category-count">{t('categoryBookCount', formatNumber(category.bookCount))}</span>
           </Link>
         ))}

@@ -37,8 +37,17 @@ public class Address {
 	@Column(name = "address_line", nullable = false)
 	private String addressLine;
 
+	@Column(name = "province_code")
+	private Integer provinceCode;
+
 	@Column(length = 100)
 	private String city;
+
+	@Column(name = "ward_code")
+	private Integer wardCode;
+
+	@Column(length = 100)
+	private String ward;
 
 	@Column(name = "is_default", nullable = false)
 	private Boolean isDefault = false;

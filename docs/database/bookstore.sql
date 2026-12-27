@@ -40,7 +40,10 @@ CREATE TABLE addresses (
     recipient_name  VARCHAR(150) NOT NULL,
     phone           VARCHAR(20) NOT NULL,
     address_line    VARCHAR(255) NOT NULL,
+    province_code   INT,
     city            VARCHAR(100),
+    ward_code       INT,
+    ward            VARCHAR(100),
     is_default      BOOLEAN NOT NULL DEFAULT FALSE,
     CONSTRAINT fk_addr_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
@@ -59,7 +62,6 @@ CREATE TABLE publishers (
 CREATE TABLE categories (
     id      BIGINT AUTO_INCREMENT PRIMARY KEY,
     name    VARCHAR(100) NOT NULL,
-    name_en VARCHAR(100),
     slug    VARCHAR(100) NOT NULL UNIQUE
 ) ENGINE=InnoDB;
 
@@ -67,7 +69,6 @@ CREATE TABLE books (
     id                  BIGINT AUTO_INCREMENT PRIMARY KEY,
     title               VARCHAR(255) NOT NULL,
     description         TEXT,
-    description_en      TEXT,
     author_id           BIGINT,
     publisher_id        BIGINT,
     isbn                VARCHAR(20),
@@ -108,6 +109,7 @@ CREATE TABLE orders (
     recipient_name  VARCHAR(150) NOT NULL,
     phone           VARCHAR(20) NOT NULL,
     address_line    VARCHAR(255) NOT NULL,
+    ward            VARCHAR(100),
     city            VARCHAR(100),
     note            VARCHAR(500),
     status          ENUM('PENDING','CONFIRMED','SHIPPING','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
@@ -160,4 +162,10 @@ CREATE TABLE recommendation_cache (
     CONSTRAINT fk_rc_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
     CONSTRAINT fk_rc_book FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
     INDEX idx_rc_user_score (user_id, score)
+) ENGINE=InnoDB;
+
+CREATE TABLE translations (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    source_text     VARCHAR(500) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL UNIQUE,
+    translated_text VARCHAR(1000) NOT NULL
 ) ENGINE=InnoDB;

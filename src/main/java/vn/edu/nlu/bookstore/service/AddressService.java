@@ -4,6 +4,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.edu.nlu.bookstore.client.ProvinceClient.ProvinceData;
+import vn.edu.nlu.bookstore.client.ProvinceClient.WardData;
 import vn.edu.nlu.bookstore.dto.AddressRequest;
 import vn.edu.nlu.bookstore.dto.AddressResponse;
 import vn.edu.nlu.bookstore.entity.Address;
@@ -19,6 +21,7 @@ public class AddressService {
 
 	private final AddressRepository addressRepository;
 	private final AuthService authService;
+	private final LocationService locationService;
 
 	@Transactional(readOnly = true)
 	public List<AddressResponse> getAddresses(String email) {
@@ -78,9 +81,15 @@ public class AddressService {
 	}
 
 	private void copyData(Address address, AddressRequest request) {
+		ProvinceData province = locationService.findProvince(request.provinceCode());
+		WardData ward = locationService.findWard(province, request.wardCode());
+
 		address.setRecipientName(request.recipientName().trim());
 		address.setPhone(request.phone().trim());
 		address.setAddressLine(request.addressLine().trim());
-		address.setCity(request.city().trim());
+		address.setProvinceCode(province.code());
+		address.setCity(province.name());
+		address.setWardCode(ward.code());
+		address.setWard(ward.name());
 	}
 }

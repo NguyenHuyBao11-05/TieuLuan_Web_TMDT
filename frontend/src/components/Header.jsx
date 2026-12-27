@@ -9,7 +9,7 @@ import { FREE_SHIPPING_FROM } from '../utils/format'
 function Header() {
   const { cartCount } = useCart()
   const { user, logout } = useAuth()
-  const { language, toggleLanguage, t, pickText, formatPrice } = useLanguage()
+  const { language, toggleLanguage, t, translate, formatPrice } = useLanguage()
   const categories = useCategories()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -34,7 +34,7 @@ function Header() {
           <span>{t('freeShippingNote', formatPrice(FREE_SHIPPING_FROM))}</span>
           <div className="topbar-actions">
             <span className="topbar-right">{t('returnNote')}</span>
-            <button type="button" className="language-button" onClick={toggleLanguage} title={t('switchLanguage')} aria-label={t('switchLanguage')}>
+            <button type="button" className="language-button" onClick={toggleLanguage} title={t(language === 'vi' ? 'switchToEnglish' : 'switchToVietnamese')} aria-label={t(language === 'vi' ? 'switchToEnglish' : 'switchToVietnamese')}>
               <span className={language === 'vi' ? 'active' : ''}>VI</span>
               <span className={language === 'en' ? 'active' : ''}>EN</span>
             </button>
@@ -85,7 +85,7 @@ function Header() {
               to={`/books?category=${category.slug}`}
               className={currentCategory === category.slug ? 'nav-link active' : 'nav-link'}
             >
-              {pickText(category.name, category.nameEn)}
+              {translate(category.name)}
             </Link>
           ))}
         </div>

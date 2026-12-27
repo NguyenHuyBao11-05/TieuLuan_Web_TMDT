@@ -57,6 +57,9 @@ public class OrderService {
 	public OrderResponse createOrder(String email, OrderRequest request) {
 		User user = authService.findUser(email);
 		Address address = addressService.findAddress(user, request.addressId());
+		if (address.getWardCode() == null) {
+			throw new ApiException(HttpStatus.BAD_REQUEST, "Địa chỉ chưa có phường/xã, vui lòng cập nhật lại địa chỉ");
+		}
 
 		List<CartItem> cartItems = cartItemRepository.findAllForUpdate(user.getId());
 		if (cartItems.isEmpty()) {
@@ -69,6 +72,7 @@ public class OrderService {
 		order.setRecipientName(address.getRecipientName());
 		order.setPhone(address.getPhone());
 		order.setAddressLine(address.getAddressLine());
+		order.setWard(address.getWard());
 		order.setCity(address.getCity());
 		order.setNote(request.note() == null || request.note().isBlank() ? null : request.note().trim());
 

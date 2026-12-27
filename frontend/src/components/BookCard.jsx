@@ -6,7 +6,7 @@ import { useLanguage } from '../context/LanguageContext'
 
 function BookCard({ book }) {
   const { addToCart } = useCart()
-  const { t, pickText, formatNumber, formatPrice } = useLanguage()
+  const { t, translate, formatNumber, formatPrice } = useLanguage()
   const [added, setAdded] = useState(false)
   const [error, setError] = useState('')
   const category = book.categories[0]
@@ -33,7 +33,7 @@ function BookCard({ book }) {
         <BookCover book={book} />
       </Link>
       <div className="book-info">
-        {category && <span className="book-category">{pickText(category.name, category.nameEn)}</span>}
+        {category && <span className="book-category">{translate(category.name)}</span>}
         <Link to={`/books/${book.id}`} className="book-title">{book.title}</Link>
         <span className="book-author">{book.author}</span>
         <span className="book-rating">

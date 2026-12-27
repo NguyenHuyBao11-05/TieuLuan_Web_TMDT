@@ -1,6 +1,7 @@
 package vn.edu.nlu.bookstore.dto;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
@@ -17,9 +18,11 @@ public record AddressRequest(
 		@Size(max = 255, message = "Địa chỉ tối đa 255 ký tự")
 		String addressLine,
 
-		@NotBlank(message = "Vui lòng nhập tỉnh/thành phố")
-		@Size(max = 100, message = "Tỉnh/thành phố tối đa 100 ký tự")
-		String city,
+		@NotNull(message = "Vui lòng chọn tỉnh/thành phố")
+		Integer provinceCode,
+
+		@NotNull(message = "Vui lòng chọn phường/xã")
+		Integer wardCode,
 
 		Boolean isDefault
 ) {
