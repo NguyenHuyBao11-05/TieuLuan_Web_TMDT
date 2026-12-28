@@ -4,6 +4,7 @@ import vn.edu.nlu.bookstore.entity.Order;
 import vn.edu.nlu.bookstore.entity.OrderStatus;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
@@ -19,6 +20,9 @@ public record OrderResponse(
 		List<OrderItemResponse> items,
 		BigDecimal shippingFee,
 		BigDecimal totalAmount,
+		String shippingCode,
+		String shippingStatus,
+		LocalDate expectedDelivery,
 		LocalDateTime createdAt
 ) {
 	public static OrderResponse from(Order order) {
@@ -34,6 +38,9 @@ public record OrderResponse(
 				order.getItems().stream().map(OrderItemResponse::from).toList(),
 				order.getShippingFee(),
 				order.getTotalAmount(),
+				order.getShippingCode(),
+				order.getShippingStatus(),
+				order.getExpectedDelivery(),
 				order.getCreatedAt()
 		);
 	}

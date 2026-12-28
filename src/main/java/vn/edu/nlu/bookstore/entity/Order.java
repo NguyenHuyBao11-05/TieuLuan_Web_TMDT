@@ -19,6 +19,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -65,6 +66,15 @@ public class Order {
 
 	@Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
 	private BigDecimal totalAmount;
+
+	@Column(name = "shipping_code", length = 50)
+	private String shippingCode;
+
+	@Column(name = "shipping_status", length = 50)
+	private String shippingStatus;
+
+	@Column(name = "expected_delivery")
+	private LocalDate expectedDelivery;
 
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)

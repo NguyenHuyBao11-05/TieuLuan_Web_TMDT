@@ -40,7 +40,12 @@ public class AdminController {
 
 	@PutMapping("/orders/{id}/status")
 	public AdminOrderResponse updateOrderStatus(@PathVariable Long id, @Valid @RequestBody OrderStatusRequest request) {
-		return orderService.updateStatus(id, request.status());
+		return orderService.updateStatus(id, request.status(), Boolean.TRUE.equals(request.withoutGhn()));
+	}
+
+	@PutMapping("/orders/{id}/shipping")
+	public AdminOrderResponse updateFromShipping(@PathVariable Long id) {
+		return orderService.updateFromShipping(id);
 	}
 
 	@PutMapping("/books/{id}")

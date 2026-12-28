@@ -20,6 +20,8 @@ public record AdminOrderResponse(
 		List<OrderItemResponse> items,
 		OrderStatus status,
 		BigDecimal totalAmount,
+		String shippingCode,
+		String shippingStatus,
 		LocalDateTime createdAt
 ) {
 	public static AdminOrderResponse from(Order order) {
@@ -37,6 +39,8 @@ public record AdminOrderResponse(
 				order.getItems().stream().map(OrderItemResponse::from).toList(),
 				order.getStatus(),
 				order.getTotalAmount(),
+				order.getShippingCode(),
+				order.getShippingStatus(),
 				order.getCreatedAt()
 		);
 	}

@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional;
 import vn.edu.nlu.bookstore.dto.AdminOrderResponse;
 import vn.edu.nlu.bookstore.dto.OrderRequest;
 import vn.edu.nlu.bookstore.dto.OrderResponse;
+import vn.edu.nlu.bookstore.dto.ShippingFeeResponse;
 import vn.edu.nlu.bookstore.entity.Address;
 import vn.edu.nlu.bookstore.entity.Book;
 import vn.edu.nlu.bookstore.entity.CartItem;
@@ -27,15 +28,13 @@ import java.util.List;
 @RequiredArgsConstructor
 public class OrderService {
 
-	private static final BigDecimal SHIPPING_FEE = new BigDecimal("30000");
-	private static final BigDecimal FREE_SHIPPING_FROM = new BigDecimal("300000");
-
 	private final OrderRepository orderRepository;
 	private final CartItemRepository cartItemRepository;
 	private final BookRepository bookRepository;
 	private final AddressService addressService;
 	private final AuthService authService;
 	private final InteractionService interactionService;
+	private final ShippingService shippingService;
 
 	@Transactional(readOnly = true)
 	public List<OrderResponse> getOrders(String email) {
@@ -54,12 +53,9 @@ public class OrderService {
 	}
 
 	@Transactional
-	public OrderResponse createOrder(String email, OrderRequest request) {
+	public OrderResponse createOrder(String email, OrderRequest request, ShippingFeeResponse shipping) {
 		User user = authService.findUser(email);
 		Address address = addressService.findAddress(user, request.addressId());
-		if (address.getWardCode() == null) {
-			throw new ApiException(HttpStatus.BAD_REQUEST, "Địa chỉ chưa có phường/xã, vui lòng cập nhật lại địa chỉ");
-		}
 
 		List<CartItem> cartItems = cartItemRepository.findAllForUpdate(user.getId());
 		if (cartItems.isEmpty()) {
@@ -77,6 +73,7 @@ public class OrderService {
 		order.setNote(request.note() == null || request.note().isBlank() ? null : request.note().trim());
 
 		BigDecimal subtotal = BigDecimal.ZERO;
+		int weight = 0;
 		for (CartItem cartItem : cartItems) {
 			Book book = cartItem.getBook();
 			int quantity = cartItem.getQuantity();
@@ -93,10 +90,15 @@ public class OrderService {
 			order.getItems().add(item);
 
 			subtotal = subtotal.add(book.getPrice().multiply(BigDecimal.valueOf(quantity)));
+			weight += book.getWeight() * quantity;
 		}
 
-		order.setShippingFee(subtotal.compareTo(FREE_SHIPPING_FROM) >= 0 ? BigDecimal.ZERO : SHIPPING_FEE);
-		order.setTotalAmount(subtotal.add(order.getShippingFee()));
+		if (weight != shipping.weight() || shipping.fee().compareTo(request.shippingFee()) != 0) {
+			throw new ApiException(HttpStatus.CONFLICT, "Phí vận chuyển đã thay đổi, vui lòng kiểm tra lại trước khi đặt hàng");
+		}
+		order.setShippingFee(shipping.fee());
+		order.setExpectedDelivery(shipping.expectedDelivery());
+		order.setTotalAmount(subtotal.add(shipping.fee()));
 		orderRepository.save(order);
 		cartItemRepository.deleteAll(cartItems);
 		for (OrderItem item : order.getItems()) {
@@ -126,7 +128,7 @@ public class OrderService {
 	}
 
 	@Transactional
-	public AdminOrderResponse updateStatus(Long id, OrderStatus status) {
+	public AdminOrderResponse updateStatus(Long id, OrderStatus status, boolean withoutGhn) {
 		Order order = orderRepository.findByIdForUpdate(id).orElseThrow(this::orderNotFound);
 		if (!canChangeStatus(order.getStatus(), status)) {
 			throw new ApiException(HttpStatus.CONFLICT, "Không thể chuyển đơn hàng sang trạng thái này");
@@ -135,7 +137,28 @@ public class OrderService {
 		if (status == OrderStatus.CANCELLED) {
 			restoreStock(order);
 		}
+		if (status == OrderStatus.SHIPPING && !withoutGhn) {
+			shippingService.createShipment(order);
+		}
 		order.setStatus(status);
+		return AdminOrderResponse.from(order);
+	}
+
+	@Transactional
+	public AdminOrderResponse updateFromShipping(Long id) {
+		Order order = orderRepository.findByIdForUpdate(id).orElseThrow(this::orderNotFound);
+		if (order.getStatus() != OrderStatus.SHIPPING || order.getShippingCode() == null) {
+			throw new ApiException(HttpStatus.CONFLICT, "Đơn hàng này chưa có vận đơn GHN để cập nhật");
+		}
+
+		String shippingStatus = shippingService.getStatus(order.getShippingCode());
+		order.setShippingStatus(shippingStatus);
+		if (shippingStatus.equals("delivered")) {
+			order.setStatus(OrderStatus.DELIVERED);
+		} else if (shippingStatus.equals("cancel") || shippingStatus.equals("returned")) {
+			restoreStock(order);
+			order.setStatus(OrderStatus.CANCELLED);
+		}
 		return AdminOrderResponse.from(order);
 	}
 

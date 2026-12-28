@@ -1,9 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useLanguage } from '../context/LanguageContext'
-import { FREE_SHIPPING_FROM } from '../utils/format'
 
 function Banner() {
-  const { t, formatPrice } = useLanguage()
+  const { t } = useLanguage()
 
   return (
     <section className="banner">
@@ -21,7 +20,7 @@ function Banner() {
         </div>
         <div className="promo promo-yellow">
           <p className="promo-title">{t('promoShippingTitle')}</p>
-          <p className="promo-text">{t('promoShippingText', formatPrice(FREE_SHIPPING_FROM))}</p>
+          <p className="promo-text">{t('promoShippingText')}</p>
         </div>
       </div>
     </section>

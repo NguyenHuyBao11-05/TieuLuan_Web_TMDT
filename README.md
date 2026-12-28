@@ -32,8 +32,9 @@ docs/
    ```
    $b = New-Object byte[] 32; [System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($b); [Convert]::ToBase64String($b)
    ```
-4. Chạy backend: `./mvnw spring-boot:run` (cổng 8080).
-5. Chạy frontend:
+4. (Không bắt buộc) Để tính phí và tạo vận đơn qua Giao Hàng Nhanh, đăng ký tài khoản thử nghiệm tại https://developer.ghn.dev rồi tạo hai biến môi trường `GHN_TOKEN` và `GHN_SHOP_ID`. Nếu không có, phí vận chuyển là 30.000đ.
+5. Chạy backend: `./mvnw spring-boot:run` (cổng 8080).
+6. Chạy frontend:
    ```
    cd frontend
    npm install

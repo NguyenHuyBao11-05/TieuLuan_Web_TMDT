@@ -4,12 +4,11 @@ import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
 import useCategories from '../hooks/useCategories'
-import { FREE_SHIPPING_FROM } from '../utils/format'
 
 function Header() {
   const { cartCount } = useCart()
   const { user, logout } = useAuth()
-  const { language, toggleLanguage, t, translate, formatPrice } = useLanguage()
+  const { language, toggleLanguage, t, translate } = useLanguage()
   const categories = useCategories()
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -31,7 +30,7 @@ function Header() {
     <header className="header">
       <div className="topbar">
         <div className="container topbar-inner">
-          <span>{t('freeShippingNote', formatPrice(FREE_SHIPPING_FROM))}</span>
+          <span>{t('shippingNote')}</span>
           <div className="topbar-actions">
             <span className="topbar-right">{t('returnNote')}</span>
             <button type="button" className="language-button" onClick={toggleLanguage} title={t(language === 'vi' ? 'switchToEnglish' : 'switchToVietnamese')} aria-label={t(language === 'vi' ? 'switchToEnglish' : 'switchToVietnamese')}>

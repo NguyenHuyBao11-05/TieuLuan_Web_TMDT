@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { cancelOrder, confirmReceived, getOrder } from '../api/orderApi'
 import { formatAddress } from '../utils/address'
+import { getShippingLabel } from '../utils/shipping'
 import BookCover from '../components/BookCover'
 import NotFoundPage from './NotFoundPage'
 import { useLanguage } from '../context/LanguageContext'
@@ -109,6 +110,14 @@ function OrderDetailPage() {
             <p className="muted">{formatAddress(order)}</p>
             {order.note && <p className="muted">{t('noteLabel')}: {order.note}</p>}
             <p className="muted">{t('cod')}</p>
+            {order.shippingCode && (
+              <p className="muted">
+                {t('shippingCode')}: <strong>{order.shippingCode}</strong> ({t(getShippingLabel(order.shippingStatus))})
+              </p>
+            )}
+            {order.expectedDelivery && ['PENDING', 'CONFIRMED', 'SHIPPING'].includes(order.status) && (
+              <p className="muted">{t('expectedDelivery', formatDate(order.expectedDelivery))}</p>
+            )}
           </div>
           <div className="card mt">
             <div className="summary-row"><span>{t('subtotal')}</span><span>{formatPrice(subtotal)}</span></div>

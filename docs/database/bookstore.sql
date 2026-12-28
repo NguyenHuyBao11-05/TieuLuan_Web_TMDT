@@ -75,6 +75,7 @@ CREATE TABLE books (
     price               DECIMAL(12,2) NOT NULL,
     original_price      DECIMAL(12,2),
     stock_quantity      INT NOT NULL DEFAULT 0,
+    weight              INT NOT NULL DEFAULT 300,
     cover_image_url     VARCHAR(500),
     published_year      SMALLINT,
     average_rating      DECIMAL(3,2) NOT NULL DEFAULT 0,
@@ -115,6 +116,9 @@ CREATE TABLE orders (
     status          ENUM('PENDING','CONFIRMED','SHIPPING','DELIVERED','CANCELLED') NOT NULL DEFAULT 'PENDING',
     shipping_fee    DECIMAL(12,2) NOT NULL DEFAULT 0,
     total_amount    DECIMAL(12,2) NOT NULL,
+    shipping_code   VARCHAR(50),
+    shipping_status VARCHAR(50),
+    expected_delivery DATE,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_order_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;

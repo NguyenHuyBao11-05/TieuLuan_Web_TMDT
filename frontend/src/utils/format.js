@@ -4,10 +4,3 @@ export function getDiscount(book) {
   }
   return Math.round((1 - book.price / book.originalPrice) * 100)
 }
-
-export const SHIPPING_FEE = 30000
-export const FREE_SHIPPING_FROM = 300000
-
-export function getShippingFee(subtotal) {
-  return subtotal >= FREE_SHIPPING_FROM || subtotal === 0 ? 0 : SHIPPING_FEE
-}

@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { getAdminOrders, updateOrderStatus } from '../api/adminApi'
+import { getAdminOrders, updateFromShipping, updateOrderStatus } from '../api/adminApi'
 import AdminNav from '../components/AdminNav'
 import { useLanguage } from '../context/LanguageContext'
+import { getShippingLabel } from '../utils/shipping'
 
 const tabs = ['', 'PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED']
 const nextStatus = { PENDING: 'CONFIRMED', CONFIRMED: 'SHIPPING', SHIPPING: 'DELIVERED' }
@@ -24,16 +25,24 @@ function AdminOrdersPage() {
 
   const countOrders = (tab) => orders.filter((order) => !tab || order.status === tab).length
 
-  const changeStatus = async (order, newStatus) => {
+  const changeStatus = (order, newStatus) => {
     if (newStatus === 'CANCELLED' && !window.confirm(t('adminCancelConfirm', order.id))) {
       return
     }
+    saveOrder(order, () => updateOrderStatus(order.id, newStatus))
+  }
+
+  const saveOrder = async (order, sendRequest) => {
     setUpdatingId(order.id)
     setError('')
     try {
-      const updated = await updateOrderStatus(order.id, newStatus)
+      const updated = await sendRequest()
       setOrders((list) => list.map((item) => (item.id === updated.id ? updated : item)))
     } catch (err) {
+      if (err.status === 422 && window.confirm(t('shipWithoutGhn'))) {
+        await saveOrder(order, () => updateOrderStatus(order.id, 'SHIPPING', true))
+        return
+      }
       setError(err.message)
       getAdminOrders().then(setOrders).catch(() => null)
     } finally {
@@ -95,6 +104,9 @@ function AdminOrdersPage() {
                   <td className="text-right price">{formatPrice(order.totalAmount)}</td>
                   <td>
                     <span className={`status status-${order.status.toLowerCase()}`}>{t(`status${order.status}`)}</span>
+                    {order.shippingCode && (
+                      <div className="field-hint">GHN: {order.shippingCode}<br />{t(getShippingLabel(order.shippingStatus))}</div>
+                    )}
                   </td>
                   <td>
                     <div className="admin-actions">
@@ -106,6 +118,16 @@ function AdminOrdersPage() {
                           onClick={() => changeStatus(order, nextStatus[order.status])}
                         >
                           {t(`action${nextStatus[order.status]}`)}
+                        </button>
+                      )}
+                      {order.status === 'SHIPPING' && order.shippingCode && (
+                        <button
+                          type="button"
+                          className="button button-outline button-small"
+                          disabled={updatingId === order.id}
+                          onClick={() => saveOrder(order, () => updateFromShipping(order.id))}
+                        >
+                          {t('updateFromGhn')}
                         </button>
                       )}
                       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (

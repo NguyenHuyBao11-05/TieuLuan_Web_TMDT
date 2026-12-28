@@ -18,6 +18,9 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
 	@Query("SELECT c FROM CartItem c WHERE c.user.id = :userId ORDER BY c.id")
 	List<CartItem> findAllForUpdate(@Param("userId") Long userId);
 
+	@Query("SELECT SUM(c.quantity * c.book.weight) FROM CartItem c WHERE c.user.id = :userId")
+	Integer sumWeight(@Param("userId") Long userId);
+
 	Optional<CartItem> findByUserIdAndBookId(Long userId, Long bookId);
 
 	void deleteByUserIdAndBookId(Long userId, Long bookId);

@@ -15,7 +15,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import vn.edu.nlu.bookstore.dto.OrderRequest;
 import vn.edu.nlu.bookstore.dto.OrderResponse;
+import vn.edu.nlu.bookstore.dto.ShippingFeeResponse;
 import vn.edu.nlu.bookstore.service.OrderService;
+import vn.edu.nlu.bookstore.service.ShippingService;
 
 import java.util.List;
 
@@ -25,6 +27,7 @@ import java.util.List;
 public class OrderController {
 
 	private final OrderService orderService;
+	private final ShippingService shippingService;
 
 	@GetMapping
 	public List<OrderResponse> getOrders(@AuthenticationPrincipal Jwt jwt) {
@@ -39,7 +42,8 @@ public class OrderController {
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
 	public OrderResponse createOrder(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody OrderRequest request) {
-		return orderService.createOrder(jwt.getSubject(), request);
+		ShippingFeeResponse shipping = shippingService.calculateFee(jwt.getSubject(), request.addressId());
+		return orderService.createOrder(jwt.getSubject(), request, shipping);
 	}
 
 	@PutMapping("/{id}/received")

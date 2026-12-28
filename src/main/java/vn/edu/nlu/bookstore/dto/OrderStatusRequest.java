@@ -5,6 +5,8 @@ import vn.edu.nlu.bookstore.entity.OrderStatus;
 
 public record OrderStatusRequest(
 		@NotNull(message = "Vui lòng chọn trạng thái")
-		OrderStatus status
+		OrderStatus status,
+
+		Boolean withoutGhn
 ) {
 }

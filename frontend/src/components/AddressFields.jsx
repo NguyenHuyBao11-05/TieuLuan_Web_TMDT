@@ -35,8 +35,14 @@ function AddressFields({ form, errors, onChange }) {
   }, [provinceCode])
 
   const handleProvinceChange = (event) => {
+    const province = provinces.find((item) => item.code === Number(event.target.value))
     setWards([])
-    onChange({ ...form, provinceCode: Number(event.target.value) || null, wardCode: null })
+    onChange({ ...form, provinceCode: province?.code ?? null, city: province?.name ?? '', wardCode: null, ward: '' })
+  }
+
+  const handleWardChange = (event) => {
+    const ward = wards.find((item) => item.code === Number(event.target.value))
+    onChange({ ...form, wardCode: ward?.code ?? null, ward: ward?.name ?? '' })
   }
 
   const renderInput = (field) => (
@@ -73,7 +79,7 @@ function AddressFields({ form, errors, onChange }) {
           id="wardCode"
           value={wards.length > 0 && form.wardCode ? form.wardCode : ''}
           disabled={wards.length === 0}
-          onChange={(event) => onChange({ ...form, wardCode: Number(event.target.value) || null })}
+          onChange={handleWardChange}
         >
           <option value="">{t('chooseWard')}</option>
           {wards.map((ward) => <option key={ward.code} value={ward.code}>{ward.name}</option>)}

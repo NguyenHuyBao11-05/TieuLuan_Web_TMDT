@@ -2,17 +2,17 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate } from 'react-router-dom'
 import { createAddress, getAddresses } from '../api/addressApi'
 import { createOrder } from '../api/orderApi'
+import { getShippingFee } from '../api/shippingApi'
 import AddressFields from '../components/AddressFields'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
 import { formatAddress, newAddressForm, validateAddress } from '../utils/address'
-import { getShippingFee } from '../utils/format'
 
 function CheckoutPage() {
-  const { cartItems, subtotal, enoughStock, cartLoading, submitCart } = useCart()
+  const { cartItems, cartCount, subtotal, enoughStock, cartLoading, submitCart } = useCart()
   const { user } = useAuth()
-  const { t, formatPrice } = useLanguage()
+  const { t, formatPrice, formatDate } = useLanguage()
   const [addresses, setAddresses] = useState(null)
   const [addressId, setAddressId] = useState(null)
   const [form, setForm] = useState(() => newAddressForm(user))
@@ -21,6 +21,11 @@ function CheckoutPage() {
   const [message, setMessage] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [orderId, setOrderId] = useState(null)
+  const [shipping, setShipping] = useState(null)
+  const [feeLoading, setFeeLoading] = useState(false)
+  const [feeRequest, setFeeRequest] = useState(0)
+
+  const { ward, city } = addressId ? addresses.find((address) => address.id === addressId) : form
 
   useEffect(() => {
     getAddresses()
@@ -34,6 +39,23 @@ function CheckoutPage() {
       })
   }, [])
 
+  useEffect(() => {
+    setShipping(null)
+    if (!ward || !city || cartCount === 0) {
+      return
+    }
+    let active = true
+    setFeeLoading(true)
+    getShippingFee(ward, city)
+      .then((data) => active && setShipping(data))
+      .catch((error) => active && setMessage(error.message))
+      .finally(() => active && setFeeLoading(false))
+    return () => {
+      active = false
+      setFeeLoading(false)
+    }
+  }, [ward, city, cartCount, feeRequest])
+
   if (orderId) {
     return <Navigate to={`/orders/${orderId}?success=1`} replace />
   }
@@ -45,8 +67,6 @@ function CheckoutPage() {
   if (cartItems.length === 0 || !enoughStock) {
     return <Navigate to="/cart" replace />
   }
-
-  const shippingFee = getShippingFee(subtotal)
 
   const saveNewAddress = async () => {
     const address = await createAddress(form)
@@ -63,16 +83,21 @@ function CheckoutPage() {
     if (Object.keys(result).length > 0) {
       return
     }
+    if (!shipping) {
+      setFeeRequest(feeRequest + 1)
+      return
+    }
 
     setSubmitting(true)
     try {
       const selectedId = addressId || (await saveNewAddress())
-      const order = await submitCart(() => createOrder(selectedId, note))
+      const order = await submitCart(() => createOrder(selectedId, note, shipping.fee))
       setOrderId(order.id)
     } catch (error) {
       setErrors(error.errors || {})
       setMessage(error.message)
       setSubmitting(false)
+      setFeeRequest(feeRequest + 1)
     }
   }
 
@@ -131,11 +156,13 @@ function CheckoutPage() {
           <div className="summary-row"><span>{t('subtotal')}</span><span>{formatPrice(subtotal)}</span></div>
           <div className="summary-row">
             <span>{t('shippingFee')}</span>
-            <span>{shippingFee === 0 ? t('free') : formatPrice(shippingFee)}</span>
+            <span>{shipping ? formatPrice(shipping.fee) : t(feeLoading ? 'calculatingFee' : 'feeNeedsAddress')}</span>
           </div>
-          <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + shippingFee)}</span></div>
+          {shipping?.expectedDelivery && <p className="hint">{t('expectedDelivery', formatDate(shipping.expectedDelivery))}</p>}
+          {shipping?.defaultFee && <p className="hint">{t('defaultFee')}</p>}
+          <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + (shipping?.fee ?? 0))}</span></div>
           {message && <p className="error-text">{t(message)}</p>}
-          <button type="submit" className="button button-block" disabled={submitting}>
+          <button type="submit" className="button button-block" disabled={submitting || feeLoading}>
             {submitting ? t('placingOrder') : t('confirmOrder')}
           </button>
         </div>

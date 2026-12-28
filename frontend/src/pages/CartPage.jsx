@@ -3,13 +3,11 @@ import BookCover from '../components/BookCover'
 import QuantityInput from '../components/QuantityInput'
 import { useCart } from '../context/CartContext'
 import { useLanguage } from '../context/LanguageContext'
-import { FREE_SHIPPING_FROM, getShippingFee } from '../utils/format'
 
 function CartPage() {
   const { cartItems, cartCount, subtotal, enoughStock, cartLoading, cartError, updateQuantity, removeFromCart } = useCart()
   const { t, formatPrice } = useLanguage()
   const navigate = useNavigate()
-  const shippingFee = getShippingFee(subtotal)
 
   if (cartLoading) {
     return <div className="page"><div className="empty">{t('loading')}</div></div>
@@ -65,12 +63,8 @@ function CartPage() {
           <div className="summary-row"><span>{t('subtotal')}</span><span>{formatPrice(subtotal)}</span></div>
           <div className="summary-row">
             <span>{t('shippingFee')}</span>
-            <span>{shippingFee === 0 ? t('free') : formatPrice(shippingFee)}</span>
+            <span className="muted">{t('feeAtCheckout')}</span>
           </div>
-          {shippingFee > 0 && (
-            <p className="hint">{t('buyMoreForFreeShipping', formatPrice(FREE_SHIPPING_FROM - subtotal))}</p>
-          )}
-          <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + shippingFee)}</span></div>
           <button type="button" className="button button-block" onClick={() => navigate('/checkout')} disabled={!enoughStock}>{t('goToCheckout')}</button>
           <Link to="/books" className="link-center">{t('continueShopping')}</Link>
         </div>

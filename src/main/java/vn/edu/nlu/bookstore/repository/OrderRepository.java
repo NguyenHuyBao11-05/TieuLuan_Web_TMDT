@@ -28,6 +28,9 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 	@Query("SELECT o FROM Order o WHERE o.id = :id")
 	Optional<Order> findByIdForUpdate(@Param("id") Long id);
 
+	@Query("SELECT o.id FROM Order o WHERE o.status = OrderStatus.SHIPPING AND o.shippingCode IS NOT NULL")
+	List<Long> findShippingOrderIds();
+
 	long countByStatus(OrderStatus status);
 
 	@Query("SELECT COALESCE(SUM(o.totalAmount), 0) FROM Order o WHERE o.status = :status")

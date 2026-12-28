@@ -58,6 +58,9 @@ public class Book {
 	@Column(name = "stock_quantity", nullable = false)
 	private Integer stockQuantity = 0;
 
+	@Column(nullable = false)
+	private Integer weight = 300;
+
 	@Column(name = "cover_image_url", length = 500)
 	private String coverImageUrl;
 
