@@ -37,3 +37,5 @@ build/
 docs/recommendation/data/
 __pycache__/
 .ipynb_checkpoints/
+### Anh khach hang gui len ###
+uploads/

@@ -5,6 +5,7 @@ import App from './App'
 import { AuthProvider } from './context/AuthContext'
 import { CartProvider } from './context/CartContext'
 import { LanguageProvider } from './context/LanguageContext'
+import { ModalProvider } from './context/ModalContext'
 import './index.css'
 
 createRoot(document.getElementById('root')).render(
@@ -13,7 +14,9 @@ createRoot(document.getElementById('root')).render(
       <LanguageProvider>
         <AuthProvider>
           <CartProvider>
-            <App />
+            <ModalProvider>
+              <App />
+            </ModalProvider>
           </CartProvider>
         </AuthProvider>
       </LanguageProvider>

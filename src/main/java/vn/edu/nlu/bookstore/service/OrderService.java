@@ -16,17 +16,21 @@ import vn.edu.nlu.bookstore.entity.Order;
 import vn.edu.nlu.bookstore.entity.OrderItem;
 import vn.edu.nlu.bookstore.entity.OrderStatus;
 import vn.edu.nlu.bookstore.entity.User;
+import vn.edu.nlu.bookstore.entity.WalletTransactionType;
 import vn.edu.nlu.bookstore.exception.ApiException;
 import vn.edu.nlu.bookstore.repository.BookRepository;
 import vn.edu.nlu.bookstore.repository.CartItemRepository;
 import vn.edu.nlu.bookstore.repository.OrderRepository;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
 @RequiredArgsConstructor
 public class OrderService {
+
+	private static final int AUTO_COMPLETE_DAYS = 3;
 
 	private final OrderRepository orderRepository;
 	private final CartItemRepository cartItemRepository;
@@ -35,6 +39,7 @@ public class OrderService {
 	private final AuthService authService;
 	private final InteractionService interactionService;
 	private final ShippingService shippingService;
+	private final WalletService walletService;
 
 	@Transactional(readOnly = true)
 	public List<OrderResponse> getOrders(String email) {
@@ -99,7 +104,14 @@ public class OrderService {
 		order.setShippingFee(shipping.fee());
 		order.setExpectedDelivery(shipping.expectedDelivery());
 		order.setTotalAmount(subtotal.add(shipping.fee()));
+		if (request.walletAmount() != null) {
+			if (request.walletAmount().compareTo(order.getTotalAmount()) > 0) {
+				throw new ApiException(HttpStatus.BAD_REQUEST, "Số tiền trong ví không hợp lệ");
+			}
+			order.setWalletAmount(request.walletAmount());
+		}
 		orderRepository.save(order);
+		walletService.changeBalance(order, order.getWalletAmount().negate(), WalletTransactionType.PAYMENT);
 		cartItemRepository.deleteAll(cartItems);
 		for (OrderItem item : order.getItems()) {
 			interactionService.record(user, item.getBook(), InteractionType.PURCHASE);
@@ -115,8 +127,7 @@ public class OrderService {
 			throw new ApiException(HttpStatus.CONFLICT, "Chỉ hủy được đơn hàng đang chờ xác nhận");
 		}
 
-		restoreStock(order);
-		order.setStatus(OrderStatus.CANCELLED);
+		cancel(order, true);
 		return OrderResponse.from(order);
 	}
 
@@ -134,13 +145,15 @@ public class OrderService {
 			throw new ApiException(HttpStatus.CONFLICT, "Không thể chuyển đơn hàng sang trạng thái này");
 		}
 
-		if (status == OrderStatus.CANCELLED) {
-			restoreStock(order);
+		switch (status) {
+			case CANCELLED -> cancel(order, true);
+			default -> {
+				if (status == OrderStatus.SHIPPING && !withoutGhn) {
+					shippingService.createShipment(order);
+				}
+				order.setStatus(status);
+			}
 		}
-		if (status == OrderStatus.SHIPPING && !withoutGhn) {
-			shippingService.createShipment(order);
-		}
-		order.setStatus(status);
 		return AdminOrderResponse.from(order);
 	}
 
@@ -151,42 +164,101 @@ public class OrderService {
 			throw new ApiException(HttpStatus.CONFLICT, "Đơn hàng này chưa có vận đơn GHN để cập nhật");
 		}
 
-		String shippingStatus = shippingService.getStatus(order.getShippingCode());
+		if (order.isArrived()) {
+			throw new ApiException(HttpStatus.CONFLICT, "Đơn hàng đã giao tới nơi, đang chờ khách xác nhận");
+		}
+
+		changeShippingStatus(order, shippingService.getStatus(order.getShippingCode()));
+		return AdminOrderResponse.from(order);
+	}
+
+	@Transactional
+	public AdminOrderResponse finishDelivery(Long id, boolean success) {
+		Order order = orderRepository.findByIdForUpdate(id).orElseThrow(this::orderNotFound);
+		if (order.getStatus() != OrderStatus.SHIPPING || order.isArrived() || order.isLost()) {
+			throw new ApiException(HttpStatus.CONFLICT, "Đơn hàng này không còn chờ giao");
+		}
+		changeShippingStatus(order, success ? "delivered" : "returned");
+		return AdminOrderResponse.from(order);
+	}
+
+	@Transactional
+	public void completeArrivedOrders() {
+		orderRepository.completeArrivedOrders(LocalDateTime.now().minusDays(AUTO_COMPLETE_DAYS));
+	}
+
+	private void changeShippingStatus(Order order, String shippingStatus) {
 		order.setShippingStatus(shippingStatus);
 		if (shippingStatus.equals("delivered")) {
-			order.setStatus(OrderStatus.DELIVERED);
+			order.setDeliveredAt(LocalDateTime.now());
 		} else if (shippingStatus.equals("cancel") || shippingStatus.equals("returned")) {
-			restoreStock(order);
-			order.setStatus(OrderStatus.CANCELLED);
+			cancel(order, true);
+		}
+	}
+
+	@Transactional
+	public AdminOrderResponse reshipLostOrder(Long id) {
+		Order order = findLostOrder(id);
+		bookRepository.findAllForUpdate(order.getItems().stream().map(item -> item.getBook().getId()).toList());
+		for (OrderItem item : order.getItems()) {
+			Book book = item.getBook();
+			if (item.getQuantity() > book.getStockQuantity()) {
+				throw new ApiException(HttpStatus.CONFLICT, "Không đủ sách trong kho để giao lại");
+			}
+			book.setStockQuantity(book.getStockQuantity() - item.getQuantity());
+		}
+
+		String oldCode = order.getShippingCode();
+		shippingService.createShipment(order);
+		if (oldCode.equals(order.getShippingCode())) {
+			throw new ApiException(HttpStatus.CONFLICT, "Chưa cấu hình GHN nên không giao lại được");
 		}
 		return AdminOrderResponse.from(order);
+	}
+
+	@Transactional
+	public AdminOrderResponse cancelLostOrder(Long id) {
+		Order order = findLostOrder(id);
+		cancel(order, false);
+		return AdminOrderResponse.from(order);
+	}
+
+	private Order findLostOrder(Long id) {
+		Order order = orderRepository.findByIdForUpdate(id).orElseThrow(this::orderNotFound);
+		if (order.getStatus() != OrderStatus.SHIPPING || !order.isLost()) {
+			throw new ApiException(HttpStatus.CONFLICT, "Chỉ áp dụng cho đơn hàng bị mất hoặc hỏng khi vận chuyển");
+		}
+		return order;
 	}
 
 	private boolean canChangeStatus(OrderStatus current, OrderStatus next) {
 		return switch (next) {
 			case CONFIRMED -> current == OrderStatus.PENDING;
 			case SHIPPING -> current == OrderStatus.CONFIRMED;
-			case DELIVERED -> current == OrderStatus.SHIPPING;
 			case CANCELLED -> current == OrderStatus.PENDING || current == OrderStatus.CONFIRMED;
-			case PENDING -> false;
+			case PENDING, DELIVERED -> false;
 		};
 	}
 
-	private void restoreStock(Order order) {
+	private void cancel(Order order, boolean restoreStock) {
 		bookRepository.findAllForUpdate(order.getItems().stream().map(item -> item.getBook().getId()).toList());
 		for (OrderItem item : order.getItems()) {
 			Book book = item.getBook();
-			book.setStockQuantity(book.getStockQuantity() + item.getQuantity());
+			if (restoreStock) {
+				book.setStockQuantity(book.getStockQuantity() + item.getQuantity());
+			}
 			interactionService.removeLastPurchase(order.getUser(), book);
 		}
+		order.setStatus(OrderStatus.CANCELLED);
+		walletService.changeBalance(order, order.getWalletAmount(), WalletTransactionType.ORDER_CANCELLED);
 	}
 
 	@Transactional
 	public OrderResponse confirmReceived(String email, Long id) {
 		User user = authService.findUser(email);
 		Order order = orderRepository.findForUpdate(id, user.getId()).orElseThrow(this::orderNotFound);
-		if (order.getStatus() == OrderStatus.CANCELLED || order.getStatus() == OrderStatus.DELIVERED) {
-			throw new ApiException(HttpStatus.CONFLICT, "Đơn hàng đã hủy hoặc đã giao");
+		if (order.getStatus() != OrderStatus.SHIPPING || !order.isArrived()) {
+			throw new ApiException(HttpStatus.CONFLICT, "Chỉ xác nhận được khi shipper đã giao hàng tới");
 		}
 		order.setStatus(OrderStatus.DELIVERED);
 		return OrderResponse.from(order);

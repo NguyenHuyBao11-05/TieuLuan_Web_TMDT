@@ -7,6 +7,7 @@ public record ShippingFeeResponse(
 		BigDecimal fee,
 		LocalDate expectedDelivery,
 		boolean defaultFee,
+		boolean estimatedFee,
 		int weight
 ) {
 }

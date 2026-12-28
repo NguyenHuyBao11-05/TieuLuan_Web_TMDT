@@ -30,6 +30,7 @@ CREATE TABLE users (
     phone           VARCHAR(20),
     role            ENUM('CUSTOMER', 'ADMIN') NOT NULL DEFAULT 'CUSTOMER',
     is_active       BOOLEAN NOT NULL DEFAULT TRUE,
+    wallet_balance  DECIMAL(12,2) NOT NULL DEFAULT 0,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -119,6 +120,8 @@ CREATE TABLE orders (
     shipping_code   VARCHAR(50),
     shipping_status VARCHAR(50),
     expected_delivery DATE,
+    wallet_amount   DECIMAL(12,2) NOT NULL DEFAULT 0,
+    delivered_at    DATETIME,
     created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT fk_order_user FOREIGN KEY (user_id) REFERENCES users(id)
 ) ENGINE=InnoDB;
@@ -131,6 +134,47 @@ CREATE TABLE order_items (
     unit_price  DECIMAL(12,2) NOT NULL,
     CONSTRAINT fk_oi_order FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE,
     CONSTRAINT fk_oi_book  FOREIGN KEY (book_id)  REFERENCES books(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE return_requests (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    order_id        BIGINT NOT NULL,
+    reason          ENUM('DAMAGED','WRONG_BOOK','MISSING_PAGES','TORN_SEAL') NOT NULL,
+    description     VARCHAR(500),
+    status          ENUM('PENDING','APPROVED','REFUNDED','REJECTED','CANCELLED') NOT NULL DEFAULT 'PENDING',
+    refund_amount   DECIMAL(12,2) NOT NULL,
+    reject_reason   VARCHAR(500),
+    shipping_code   VARCHAR(50),
+    shipping_status VARCHAR(50),
+    customer_shipping_code VARCHAR(50),
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_return_order FOREIGN KEY (order_id) REFERENCES orders(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE return_items (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    return_id       BIGINT NOT NULL,
+    order_item_id   BIGINT NOT NULL,
+    quantity        INT NOT NULL,
+    CONSTRAINT fk_ri_return FOREIGN KEY (return_id) REFERENCES return_requests(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ri_order_item FOREIGN KEY (order_item_id) REFERENCES order_items(id)
+) ENGINE=InnoDB;
+
+CREATE TABLE return_images (
+    file_name       VARCHAR(50) PRIMARY KEY,
+    return_id       BIGINT NOT NULL,
+    CONSTRAINT fk_rimg_return FOREIGN KEY (return_id) REFERENCES return_requests(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE wallet_transactions (
+    id              BIGINT AUTO_INCREMENT PRIMARY KEY,
+    user_id         BIGINT NOT NULL,
+    order_id        BIGINT,
+    type            ENUM('PAYMENT','ORDER_CANCELLED','RETURN_REFUND') NOT NULL,
+    amount          DECIMAL(12,2) NOT NULL,
+    created_at      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT fk_wt_user FOREIGN KEY (user_id) REFERENCES users(id),
+    CONSTRAINT fk_wt_order FOREIGN KEY (order_id) REFERENCES orders(id)
 ) ENGINE=InnoDB;
 
 CREATE TABLE reviews (

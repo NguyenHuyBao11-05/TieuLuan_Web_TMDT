@@ -8,8 +8,8 @@ export function getOrder(id) {
   return request(`/orders/${id}`, { auth: true })
 }
 
-export function createOrder(addressId, note, shippingFee) {
-  return request('/orders', { method: 'POST', body: { addressId, note, shippingFee }, auth: true })
+export function createOrder(addressId, note, shippingFee, walletAmount) {
+  return request('/orders', { method: 'POST', body: { addressId, note, shippingFee, walletAmount }, auth: true })
 }
 
 export function confirmReceived(id) {

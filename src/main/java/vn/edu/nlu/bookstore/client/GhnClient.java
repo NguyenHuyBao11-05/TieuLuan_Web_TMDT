@@ -9,6 +9,7 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import vn.edu.nlu.bookstore.entity.Order;
+import vn.edu.nlu.bookstore.entity.ReturnRequest;
 
 import java.time.Duration;
 import java.time.Instant;
@@ -26,6 +27,7 @@ public class GhnClient {
 	private static final String SENDER_ADDRESS = "Trường Đại học Nông Lâm TP.HCM, Khu phố 33";
 	private static final String SENDER_WARD = "Phường Linh Xuân";
 	private static final String SENDER_CITY = "Thành phố Hồ Chí Minh";
+	private static final String SENDER_PHONE = "0900000000";
 	private static final DateTimeFormatter ORDER_TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
 	private static final int HEAVY_WEIGHT = 20000;
 	private static final int LENGTH = 25;
@@ -56,7 +58,7 @@ public class GhnClient {
 	public Shipment preview(String ward, String city, int weight) {
 		Map<String, Object> body = createBody(ward, city, weight);
 		body.put("to_name", "Khách hàng");
-		body.put("to_phone", "0900000000");
+		body.put("to_phone", SENDER_PHONE);
 		body.put("to_address", ward + ", " + city);
 		return sendShipment("/v2/shipping-order/preview", body);
 	}
@@ -70,11 +72,11 @@ public class GhnClient {
 		}
 
 		Map<String, Object> body = createBody(order.getWard(), order.getCity(), weight);
-		body.put("client_order_code", "DH" + order.getId() + "-" + order.getCreatedAt().format(ORDER_TIME));
+		body.put("client_order_code", createOrderCode(order));
 		body.put("to_name", order.getRecipientName());
 		body.put("to_phone", order.getPhone());
 		body.put("to_address", fullAddress);
-		body.put("cod_amount", order.getTotalAmount().intValue());
+		body.put("cod_amount", order.getCodAmount().intValue());
 		body.put("note", note);
 
 		try {
@@ -84,6 +86,40 @@ public class GhnClient {
 				throw ex;
 			}
 			body.put("to_address", area);
+			return sendShipment("/v2/shipping-order/create", body);
+		}
+	}
+
+	private String createOrderCode(Order order) {
+		String code = "DH" + order.getId() + "-" + order.getCreatedAt().format(ORDER_TIME);
+		return order.getShippingCode() == null ? code : code + "-" + order.getShippingCode();
+	}
+
+	public Shipment createReturnShipment(ReturnRequest request, int weight) {
+		Order order = request.getOrder();
+		String area = order.getWard() + ", " + order.getCity();
+		String fullAddress = order.getAddressLine() + ", " + area;
+
+		Map<String, Object> body = createBody(SENDER_WARD, SENDER_CITY, weight);
+		body.put("client_order_code", "TH" + request.getId() + "-" + request.getCreatedAt().format(ORDER_TIME));
+		body.put("from_name", order.getRecipientName());
+		body.put("from_phone", order.getPhone());
+		body.put("from_address", fullAddress);
+		body.put("from_ward_name", order.getWard());
+		body.put("from_province_name", order.getCity());
+		body.put("to_name", SENDER_NAME);
+		body.put("to_phone", SENDER_PHONE);
+		body.put("to_address", SENDER_ADDRESS);
+		body.put("cod_amount", 0);
+		body.put("note", "Trả hàng đơn #" + order.getId() + ". Địa chỉ lấy hàng: " + fullAddress);
+
+		try {
+			return sendShipment("/v2/shipping-order/create", body);
+		} catch (GhnException ex) {
+			if (!"FROM_ADDRESS_CONFLICT".equals(ex.getCode())) {
+				throw ex;
+			}
+			body.put("from_address", area);
 			return sendShipment("/v2/shipping-order/create", body);
 		}
 	}

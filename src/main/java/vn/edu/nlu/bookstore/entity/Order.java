@@ -31,6 +31,8 @@ import java.util.List;
 @NoArgsConstructor
 public class Order {
 
+	public static final int RETURN_DAYS = 7;
+
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
@@ -76,10 +78,33 @@ public class Order {
 	@Column(name = "expected_delivery")
 	private LocalDate expectedDelivery;
 
+	@Column(name = "wallet_amount", nullable = false, precision = 12, scale = 2)
+	private BigDecimal walletAmount = BigDecimal.ZERO;
+
+	@Column(name = "delivered_at")
+	private LocalDateTime deliveredAt;
+
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private LocalDateTime createdAt;
 
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
 	private List<OrderItem> items = new ArrayList<>();
+
+	public boolean isArrived() {
+		return "delivered".equals(shippingStatus);
+	}
+
+	public boolean isLost() {
+		return "lost".equals(shippingStatus) || "damage".equals(shippingStatus);
+	}
+
+	public boolean canReturn() {
+		return status == OrderStatus.DELIVERED && deliveredAt != null
+				&& deliveredAt.plusDays(RETURN_DAYS).isAfter(LocalDateTime.now());
+	}
+
+	public BigDecimal getCodAmount() {
+		return totalAmount.subtract(walletAmount);
+	}
 }

@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { createAddress, getAddresses } from '../api/addressApi'
 import { createOrder } from '../api/orderApi'
 import { getShippingFee } from '../api/shippingApi'
+import { getWallet } from '../api/walletApi'
 import AddressFields from '../components/AddressFields'
 import { useAuth } from '../context/AuthContext'
 import { useCart } from '../context/CartContext'
@@ -24,8 +25,14 @@ function CheckoutPage() {
   const [shipping, setShipping] = useState(null)
   const [feeLoading, setFeeLoading] = useState(false)
   const [feeRequest, setFeeRequest] = useState(0)
+  const [balance, setBalance] = useState(0)
+  const [useWallet, setUseWallet] = useState(false)
 
   const { ward, city } = addressId ? addresses.find((address) => address.id === addressId) : form
+
+  useEffect(() => {
+    getWallet().then((wallet) => setBalance(wallet.balance)).catch(() => null)
+  }, [feeRequest])
 
   useEffect(() => {
     getAddresses()
@@ -68,6 +75,9 @@ function CheckoutPage() {
     return <Navigate to="/cart" replace />
   }
 
+  const total = subtotal + (shipping?.fee ?? 0)
+  const walletAmount = useWallet ? Math.min(balance, total) : 0
+
   const saveNewAddress = async () => {
     const address = await createAddress(form)
     setAddresses([...addresses, address])
@@ -91,7 +101,7 @@ function CheckoutPage() {
     setSubmitting(true)
     try {
       const selectedId = addressId || (await saveNewAddress())
-      const order = await submitCart(() => createOrder(selectedId, note, shipping.fee))
+      const order = await submitCart(() => createOrder(selectedId, note, shipping.fee, walletAmount))
       setOrderId(order.id)
     } catch (error) {
       setErrors(error.errors || {})
@@ -143,6 +153,12 @@ function CheckoutPage() {
             <input type="radio" checked readOnly />
             {t('cod')}
           </label>
+          {balance > 0 && (
+            <label className="check-row">
+              <input type="checkbox" checked={useWallet} onChange={(event) => setUseWallet(event.target.checked)} />
+              {t('useWallet', formatPrice(balance))}
+            </label>
+          )}
         </div>
 
         <div className="card summary">
@@ -160,7 +176,14 @@ function CheckoutPage() {
           </div>
           {shipping?.expectedDelivery && <p className="hint">{t('expectedDelivery', formatDate(shipping.expectedDelivery))}</p>}
           {shipping?.defaultFee && <p className="hint">{t('defaultFee')}</p>}
-          <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(subtotal + (shipping?.fee ?? 0))}</span></div>
+          {shipping?.estimatedFee && <p className="hint">{t('estimatedFee')}</p>}
+          <div className="summary-row summary-total"><span>{t('total')}</span><span>{formatPrice(total)}</span></div>
+          {walletAmount > 0 && (
+            <>
+              <div className="summary-row"><span>{t('paidByWallet')}</span><span>{formatPrice(-walletAmount)}</span></div>
+              <div className="summary-row"><span>{t('payOnDelivery')}</span><span>{formatPrice(total - walletAmount)}</span></div>
+            </>
+          )}
           {message && <p className="error-text">{t(message)}</p>}
           <button type="submit" className="button button-block" disabled={submitting || feeLoading}>
             {submitting ? t('placingOrder') : t('confirmOrder')}

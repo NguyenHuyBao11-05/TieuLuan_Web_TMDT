@@ -3,11 +3,13 @@ import { createAddress, deleteAddress, getAddresses, updateAddress } from '../ap
 import AddressFields from '../components/AddressFields'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
+import { useModal } from '../context/ModalContext'
 import { formatAddress, newAddressForm, validateAddress } from '../utils/address'
 
 function AddressesPage() {
   const { user } = useAuth()
   const { t } = useLanguage()
+  const openModal = useModal()
   const [addresses, setAddresses] = useState([])
   const [loading, setLoading] = useState(true)
   const [form, setForm] = useState(null)
@@ -53,8 +55,8 @@ function AddressesPage() {
     runAction(() => (form.id ? updateAddress(form.id, form) : createAddress(form)))
   }
 
-  const handleDelete = (address) => {
-    if (window.confirm(t('deleteAddressConfirm'))) {
+  const handleDelete = async (address) => {
+    if (await openModal({ title: t('deleteAddress'), message: t('deleteAddressConfirm') })) {
       runAction(() => deleteAddress(address.id))
     }
   }

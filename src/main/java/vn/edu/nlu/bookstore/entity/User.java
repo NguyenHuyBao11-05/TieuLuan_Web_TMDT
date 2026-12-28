@@ -14,6 +14,7 @@ import lombok.Setter;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 @Entity
@@ -48,6 +49,9 @@ public class User {
 
 	@Column(name = "is_active", nullable = false)
 	private Boolean active = true;
+
+	@Column(name = "wallet_balance", nullable = false, precision = 12, scale = 2)
+	private BigDecimal walletBalance = BigDecimal.ZERO;
 
 	@CreationTimestamp
 	@Column(name = "created_at", nullable = false, updatable = false)

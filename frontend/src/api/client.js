@@ -11,7 +11,8 @@ export function getToken() {
 export async function request(path, { method = 'GET', body, auth = false } = {}) {
   const headers = {}
   const token = auth ? getToken() : null
-  if (body) {
+  const isForm = body instanceof FormData
+  if (body && !isForm) {
     headers['Content-Type'] = 'application/json'
   }
   if (token) {
@@ -23,7 +24,7 @@ export async function request(path, { method = 'GET', body, auth = false } = {})
     response = await fetch(`/api${path}`, {
       method,
       headers,
-      body: body ? JSON.stringify(body) : undefined,
+      body: body && !isForm ? JSON.stringify(body) : body,
     })
   } catch {
     throw new Error('errorNetwork')
@@ -40,4 +41,12 @@ export async function request(path, { method = 'GET', body, auth = false } = {})
     throw error
   }
   return data
+}
+
+export async function requestImage(path) {
+  const response = await fetch(`/api${path}`, { headers: { Authorization: `Bearer ${getToken()}` } })
+  if (!response.ok) {
+    throw new Error('errorNetwork')
+  }
+  return response.blob()
 }

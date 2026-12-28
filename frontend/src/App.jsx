@@ -17,6 +17,10 @@ import NotFoundPage from './pages/NotFoundPage'
 import AdminDashboardPage from './pages/AdminDashboardPage'
 import AdminOrdersPage from './pages/AdminOrdersPage'
 import AdminBooksPage from './pages/AdminBooksPage'
+import AdminReturnsPage from './pages/AdminReturnsPage'
+import AdminShipperPage from './pages/AdminShipperPage'
+import ReturnFormPage from './pages/ReturnFormPage'
+import WalletPage from './pages/WalletPage'
 
 function ScrollToTop() {
   const { pathname } = useLocation()
@@ -48,8 +52,12 @@ function App() {
           <Route path="/addresses" element={<ProtectedRoute><AddressesPage /></ProtectedRoute>} />
           <Route path="/orders" element={<ProtectedRoute><OrdersPage /></ProtectedRoute>} />
           <Route path="/orders/:id" element={<ProtectedRoute><OrderDetailPage /></ProtectedRoute>} />
+          <Route path="/orders/:id/return" element={<ProtectedRoute><ReturnFormPage /></ProtectedRoute>} />
+          <Route path="/wallet" element={<ProtectedRoute><WalletPage /></ProtectedRoute>} />
           <Route path="/admin" element={<ProtectedRoute adminOnly><AdminDashboardPage /></ProtectedRoute>} />
           <Route path="/admin/orders" element={<ProtectedRoute adminOnly><AdminOrdersPage /></ProtectedRoute>} />
+          <Route path="/admin/shipper" element={<ProtectedRoute adminOnly><AdminShipperPage /></ProtectedRoute>} />
+          <Route path="/admin/returns" element={<ProtectedRoute adminOnly><AdminReturnsPage /></ProtectedRoute>} />
           <Route path="/admin/books" element={<ProtectedRoute adminOnly><AdminBooksPage /></ProtectedRoute>} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />

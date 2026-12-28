@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react'
-import { getAdminOrders, updateFromShipping, updateOrderStatus } from '../api/adminApi'
+import { cancelLostOrder, getAdminOrders, reshipLostOrder, updateFromShipping, updateOrderStatus } from '../api/adminApi'
 import AdminNav from '../components/AdminNav'
 import { useLanguage } from '../context/LanguageContext'
-import { getShippingLabel } from '../utils/shipping'
+import { useModal } from '../context/ModalContext'
+import { getShippingLabel, isArrived, isLost } from '../utils/shipping'
 
 const tabs = ['', 'PENDING', 'CONFIRMED', 'SHIPPING', 'DELIVERED', 'CANCELLED']
-const nextStatus = { PENDING: 'CONFIRMED', CONFIRMED: 'SHIPPING', SHIPPING: 'DELIVERED' }
+const nextStatus = { PENDING: 'CONFIRMED', CONFIRMED: 'SHIPPING' }
 
 function AdminOrdersPage() {
   const { t, formatPrice, formatDate } = useLanguage()
+  const openModal = useModal()
   const [orders, setOrders] = useState([])
   const [status, setStatus] = useState('')
   const [loading, setLoading] = useState(true)
@@ -25,11 +27,10 @@ function AdminOrdersPage() {
 
   const countOrders = (tab) => orders.filter((order) => !tab || order.status === tab).length
 
-  const changeStatus = (order, newStatus) => {
-    if (newStatus === 'CANCELLED' && !window.confirm(t('adminCancelConfirm', order.id))) {
-      return
+  const confirmAndSave = async (order, title, question, sendRequest) => {
+    if (await openModal({ title: t(title), message: t(question, order.id) })) {
+      saveOrder(order, sendRequest)
     }
-    saveOrder(order, () => updateOrderStatus(order.id, newStatus))
   }
 
   const saveOrder = async (order, sendRequest) => {
@@ -39,7 +40,7 @@ function AdminOrdersPage() {
       const updated = await sendRequest()
       setOrders((list) => list.map((item) => (item.id === updated.id ? updated : item)))
     } catch (err) {
-      if (err.status === 422 && window.confirm(t('shipWithoutGhn'))) {
+      if (err.status === 422 && order.status === 'CONFIRMED' && (await openModal({ title: t('ghnFailedTitle'), message: t('shipWithoutGhn'), confirmText: t('modalContinue') }))) {
         await saveOrder(order, () => updateOrderStatus(order.id, 'SHIPPING', true))
         return
       }
@@ -101,7 +102,10 @@ function AdminOrdersPage() {
                       <div key={item.bookId}>{item.title} <span className="muted">x{item.quantity}</span></div>
                     ))}
                   </td>
-                  <td className="text-right price">{formatPrice(order.totalAmount)}</td>
+                  <td className="text-right price">
+                    {formatPrice(order.totalAmount)}
+                    {order.walletAmount > 0 && <div className="field-hint">{t('wallet')}: {formatPrice(-order.walletAmount)}</div>}
+                  </td>
                   <td>
                     <span className={`status status-${order.status.toLowerCase()}`}>{t(`status${order.status}`)}</span>
                     {order.shippingCode && (
@@ -115,12 +119,15 @@ function AdminOrdersPage() {
                           type="button"
                           className="button button-small"
                           disabled={updatingId === order.id}
-                          onClick={() => changeStatus(order, nextStatus[order.status])}
+                          onClick={() => saveOrder(order, () => updateOrderStatus(order.id, nextStatus[order.status]))}
                         >
                           {t(`action${nextStatus[order.status]}`)}
                         </button>
                       )}
-                      {order.status === 'SHIPPING' && order.shippingCode && (
+                      {order.status === 'SHIPPING' && !isLost(order) && (
+                        <span className="field-hint">{t(isArrived(order) ? 'waitCustomer' : 'waitShipper')}</span>
+                      )}
+                      {order.status === 'SHIPPING' && order.shippingCode && !isArrived(order) && (
                         <button
                           type="button"
                           className="button button-outline button-small"
@@ -130,17 +137,27 @@ function AdminOrdersPage() {
                           {t('updateFromGhn')}
                         </button>
                       )}
+                      {isLost(order) && (
+                        <>
+                          <button type="button" className="button button-small" disabled={updatingId === order.id} onClick={() => confirmAndSave(order, 'reship', 'reshipConfirm', () => reshipLostOrder(order.id))}>
+                            {t('reship')}
+                          </button>
+                          <button type="button" className="button button-outline button-small" disabled={updatingId === order.id} onClick={() => confirmAndSave(order, 'adminCancel', 'cancelLostConfirm', () => cancelLostOrder(order.id))}>
+                            {t('adminCancel')}
+                          </button>
+                        </>
+                      )}
                       {(order.status === 'PENDING' || order.status === 'CONFIRMED') && (
                         <button
                           type="button"
                           className="button button-outline button-small"
                           disabled={updatingId === order.id}
-                          onClick={() => changeStatus(order, 'CANCELLED')}
+                          onClick={() => confirmAndSave(order, 'adminCancel', 'adminCancelConfirm', () => updateOrderStatus(order.id, 'CANCELLED'))}
                         >
                           {t('adminCancel')}
                         </button>
                       )}
-                      {!nextStatus[order.status] && <span className="muted">-</span>}
+                      {['DELIVERED', 'CANCELLED'].includes(order.status) && <span className="muted">-</span>}
                     </div>
                   </td>
                 </tr>

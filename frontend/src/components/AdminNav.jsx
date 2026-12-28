@@ -4,6 +4,8 @@ import { useLanguage } from '../context/LanguageContext'
 const links = [
   { to: '/admin', label: 'adminDashboard' },
   { to: '/admin/orders', label: 'adminOrders' },
+  { to: '/admin/shipper', label: 'adminShipper' },
+  { to: '/admin/returns', label: 'adminReturns' },
   { to: '/admin/books', label: 'adminBooks' },
 ]
 

@@ -20,6 +20,7 @@ public record AdminOrderResponse(
 		List<OrderItemResponse> items,
 		OrderStatus status,
 		BigDecimal totalAmount,
+		BigDecimal walletAmount,
 		String shippingCode,
 		String shippingStatus,
 		LocalDateTime createdAt
@@ -39,6 +40,7 @@ public record AdminOrderResponse(
 				order.getItems().stream().map(OrderItemResponse::from).toList(),
 				order.getStatus(),
 				order.getTotalAmount(),
+				order.getWalletAmount(),
 				order.getShippingCode(),
 				order.getShippingStatus(),
 				order.getCreatedAt()

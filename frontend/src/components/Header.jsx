@@ -59,7 +59,8 @@ function Header() {
 
         <div className="header-actions">
           {user?.role === 'ADMIN' && <Link to="/admin" className="header-link header-admin">{t('admin')}</Link>}
-          <Link to="/orders" className="header-link">{t('orders')}</Link>
+          <Link to="/orders" className={user?.role === 'CUSTOMER' ? 'header-link header-orders' : 'header-link'}>{t('orders')}</Link>
+          {user && <Link to="/wallet" className="header-link">{t('wallet')}</Link>}
           {user ? (
             <>
               <Link to="/addresses" className="header-user" title={t('myAddresses')}>{t('greeting', user.firstName)}</Link>

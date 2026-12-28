@@ -9,6 +9,7 @@ import vn.edu.nlu.bookstore.entity.OrderStatus;
 import vn.edu.nlu.bookstore.entity.Role;
 import vn.edu.nlu.bookstore.repository.OrderItemRepository;
 import vn.edu.nlu.bookstore.repository.OrderRepository;
+import vn.edu.nlu.bookstore.repository.ReturnRequestRepository;
 import vn.edu.nlu.bookstore.repository.UserRepository;
 
 @Service
@@ -20,11 +21,12 @@ public class StatsService {
 	private final OrderRepository orderRepository;
 	private final OrderItemRepository orderItemRepository;
 	private final UserRepository userRepository;
+	private final ReturnRequestRepository returnRequestRepository;
 
 	@Transactional(readOnly = true)
 	public StatsResponse getStats() {
 		return new StatsResponse(
-				orderRepository.sumTotalAmountByStatus(OrderStatus.DELIVERED),
+				orderRepository.sumTotalAmountByStatus(OrderStatus.DELIVERED).subtract(returnRequestRepository.sumRefundAmount()),
 				orderRepository.count(),
 				orderRepository.countByStatus(OrderStatus.PENDING),
 				userRepository.countByRole(Role.CUSTOMER),

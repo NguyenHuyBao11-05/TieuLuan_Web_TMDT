@@ -36,6 +36,7 @@ function Footer() {
           <Link to="/register">{t('register')}</Link>
           <Link to="/orders">{t('myOrders')}</Link>
           <Link to="/addresses">{t('myAddresses')}</Link>
+          <Link to="/wallet">{t('myWallet')}</Link>
         </div>
       </div>
       <div className="footer-bottom">

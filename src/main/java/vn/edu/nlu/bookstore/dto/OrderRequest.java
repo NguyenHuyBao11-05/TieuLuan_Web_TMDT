@@ -1,6 +1,8 @@
 package vn.edu.nlu.bookstore.dto;
 
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
@@ -13,6 +15,10 @@ public record OrderRequest(
 		String note,
 
 		@NotNull(message = "Thiếu phí vận chuyển")
-		BigDecimal shippingFee
+		BigDecimal shippingFee,
+
+		@PositiveOrZero(message = "Số tiền trong ví không hợp lệ")
+		@Digits(integer = 10, fraction = 0, message = "Số tiền trong ví không hợp lệ")
+		BigDecimal walletAmount
 ) {
 }

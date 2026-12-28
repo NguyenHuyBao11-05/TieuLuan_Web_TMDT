@@ -18,6 +18,16 @@ const labels = {
   return_fail: 'ghnReturning',
   returned: 'ghnReturned',
   cancel: 'ghnCancelled',
+  lost: 'ghnLost',
+  damage: 'ghnDamaged',
+}
+
+export function isArrived(order) {
+  return order.shippingStatus === 'delivered'
+}
+
+export function isLost(order) {
+  return order.status === 'SHIPPING' && ['lost', 'damage'].includes(order.shippingStatus)
 }
 
 export function getShippingLabel(status) {
